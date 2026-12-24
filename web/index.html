@@ -10,9 +10,13 @@
 <div class="layout">
 <aside>
 <h2>Project settings</h2>
-<label for="city">Location · South Africa</label>
-<select id="city"><option>Pretoria</option><option>Cape Town</option><option>Durban</option><option>Johannesburg</option><option>Upington</option></select>
-<div id="map"><div id="tag"></div></div>
+<label for="city">Location</label>
+<select id="city"><option>Pretoria</option><option>Cape Town</option><option>Durban</option><option>Johannesburg</option><option>Upington</option><option disabled>Custom location</option></select>
+<button id="preview" title="Choose any point on the world map"><canvas id="mini"></canvas><span>⤢ &nbsp; Explore world map</span></button>
+<p id="coordinates"></p><div id="sourceControls" hidden>
+<label for="source">Solar data</label>
+<select id="source"><option value="model">Offline estimate</option><option value="era">ERA5 · 2023 via Open-Meteo</option></select>
+<p id="sourceInfo"></p></div>
 <label for="profile">Building type</label>
 <select id="profile"><option value="school">School</option><option value="farm">Farm</option><option value="home">Home</option></select>
 <label for="load">Daily consumption</label>
@@ -74,6 +78,18 @@
 <div id="projects"></div>
 </div></div>
 </section>
+<dialog id="atlas">
+<div class="bar"><h2>Choose a location</h2><button id="closeMap" aria-label="Close map">×</button></div>
+<input type="search" id="search" autocomplete="off" placeholder="Search 1,251 cities or enter latitude, longitude" aria-label="Search cities or coordinates">
+<div id="matches"></div>
+<div id="viewport"><canvas id="world" aria-label="Click to select a location. Drag to pan. Scroll to zoom."></canvas>
+<div id="tools"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="fit">World</button></div></div>
+<form id="choose"><div class="bar">
+<label>Latitude<input required id="lat" type="number" step="any" min="-90" max="90"></label>
+<label>Longitude<input required id="lon" type="number" step="any" min="-180" max="180"></label>
+<label>UTC hours<input required id="utc" type="number" min="-12" max="14" step=".25"></label>
+<button>Use location →</button></div>
+<p>Click to place the pin. Drag to pan. UTC offset is estimated from longitude. Adjust for local time. No daylight saving.</p></form></dialog>
 <dialog id="loads"><form id="schedule"><h2>Appliance schedule</h2><p>Enter local start hours (0–23). Schedules repeat every day and can run overnight.</p><div id="rows"></div><button type="button" id="add">+ Appliance</button><p id="amount"></p><div class="bar"><button type="button" id="defaultLoad">Use preset</button><button type="button" id="dismiss">Cancel</button><button id="apply">Apply</button></div></form></dialog>
 <dialog id="editor">
 <form id="projectForm">
@@ -87,5 +103,5 @@
 </form>
 </dialog>
 <footer><b>Model assumptions</b> · Preliminary estimate for horizontal panels with 20% system losses. Off-grid, initially empty battery, 90% usable capacity, 95% efficiency each way. No power limits or shading. Illustrative USD costs include $1,000 fixed, $300 per 550 W panel and $300 per kWh of storage. Each option maximizes annual demand served within its spending limit. Verify design and pricing locally.<br>
-Solar data © <a href="https://open-meteo.com/">Open-Meteo</a> (ERA5, 2023, SAST, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map by Natural Earth. Saved projects live on the server. This browser holds the access key and the last draft. Clearing site data removes access.</footer>
-</main><script src="/app.js"></script><script src="/devices.js"></script><script src="/portfolio.js"></script></html>
+Solar data © <a href="https://open-meteo.com/">Open-Meteo</a> (ERA5, 2023, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map by Natural Earth. Saved projects live on the server. This browser holds the access key and the last draft. Clearing site data removes access.</footer>
+</main><script src="/map.js"></script><script src="/app.js"></script><script src="/devices.js"></script><script src="/portfolio.js"></script></html>

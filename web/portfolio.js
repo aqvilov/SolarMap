@@ -10,6 +10,7 @@ async function api(path, method = 'GET', payload) {
     method, headers: {'Content-Type':'application/json','X-Workspace':id},
     body: JSON.stringify(payload)
   })
+  if (res.status===502) throw Error('ERA5 unavailable for a saved site. Retry later.')
   if (!res.ok) throw Error(res.status === 409
     ? 'Projects changed in another tab. Reload before editing.'
     : 'Unable to process request. Check server and project settings.')
@@ -38,6 +39,7 @@ function edit(index) {
   if (project) {
     const p = project.Params
     devices = p.Devices || []
+    point = p.Location || null
     $('city').selectedIndex = p.City
     $('profile').value = p.Profile
     $('budget').value = p.Budget
@@ -61,6 +63,7 @@ $('newPlan').onclick = () => {
   })
   selected = 1
   devices = []
+  point = null
   update()
 }
 $('savePlan').onclick = () => {
@@ -123,7 +126,7 @@ function drawProjects(allocation) {
         if (editing>i) editing--
       } catch (e) { notice(e.message) }
     }
-    element(row,'p',[$('city').options[p.City].text,p.Profile,People+' people',p.Load+' kWh/day',usd(p.Budget)+' cap',p.Storm?'Cloud test':'Historical'].join(' · '))
+    element(row,'p',[locationLabel(p),p.Profile,People+' people',p.Load+' kWh/day',usd(p.Budget)+' cap',p.Location&&!p.Location.Historical?'Solar estimate':'ERA5 2023',p.Storm?'Cloud test':'Normal'].join(' · '))
     if (!allocation) return
     const found = allocation.Funded.find(f=>f.Index===i)
     if (!found) return element(row,'p','Not funded under these constraints')
