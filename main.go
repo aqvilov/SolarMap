@@ -33,6 +33,7 @@ func routes(store *Store) http.Handler {
 	}
 	mux := http.NewServeMux()
 	weather := climate(sites)
+	mux.HandleFunc("POST /api/v1/layout", measureHandler)
 	mux.HandleFunc("POST /api/v1/impact", store.impact(weather))
 	mux.HandleFunc("POST /api/v1/hourly.csv", exportCSV(weather))
 	mux.Handle("GET /api/v1/workspace", store)
@@ -42,7 +43,7 @@ func routes(store *Store) http.Handler {
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "ok") })
 	mux.HandleFunc("POST /api/plan", func(w http.ResponseWriter, r *http.Request) {
 		var p Input
-		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
 		d.DisallowUnknownFields()
 		if d.Decode(&p) != nil || d.Decode(new(any)) != io.EOF || !p.valid() {
 			http.Error(w, "Invalid project parameters", 400)

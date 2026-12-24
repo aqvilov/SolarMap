@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"math"
 	"runtime"
 	"sync"
@@ -13,6 +14,7 @@ type Appliance struct {
 }
 
 type Input struct {
+	Footprint         *Footprint  `json:",omitempty"`
 	Location          *Location   `json:",omitempty"`
 	Devices           []Appliance `json:",omitempty"`
 	City, Budget, Day int
@@ -22,6 +24,12 @@ type Input struct {
 }
 
 func (p Input) valid() bool {
+	if p.Footprint != nil {
+		layout, err := p.Footprint.measure()
+		if err != nil || layout.Count == 0 {
+			return false
+		}
+	}
 	if p.Location != nil && !p.Location.valid() {
 		return false
 	}
@@ -148,7 +156,18 @@ var slots = make(chan struct{}, min(runtime.GOMAXPROCS(0), 8))
 
 func plan(ctx context.Context, p Input, ghi []float64) (out [3]Result, err error) {
 	var candidates []System
-	for n := 2; n <= 40; n++ {
+	limit := 40
+	if p.Footprint != nil {
+		layout, e := p.Footprint.measure()
+		if e != nil {
+			return out, e
+		}
+		limit = min(limit, layout.Count)
+		if limit == 0 {
+			return out, errors.New("no panels fit")
+		}
+	}
+	for n := min(2, limit); n <= limit; n++ {
 		for b := 0; b <= 60; b += 5 {
 			cost := 1000 + n*300 + b*300
 			if cost > p.Budget {
