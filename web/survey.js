@@ -121,10 +121,11 @@ $('useShape').onclick=()=>{
   const mid=L.latLngBounds(vertices.map(asPair)).getCenter().wrap()
   if(Math.abs(mid.lng-center[1])>7.5)offset=Math.round(mid.lng/15)*60
   if(JSON.stringify(footprint?.Vertices)!==JSON.stringify(vertices))blocks=[]
+  if(JSON.stringify(footprint)!==JSON.stringify(dimensions))mount={}
   footprint=structuredClone(dimensions)
   point={Lat:mid.lat,Lon:mid.lng,Offset:offset,Historical:!!point?.Historical && Math.abs(mid.lat-point.Lat)<.02 && Math.abs(mid.lng-point.Lon)<.02}
   $('survey').close()
   $('atlas').close()
   update()
 }
-$('detach').onclick=()=>{footprint=null;blocks=[];update()}
+$('detach').onclick=()=>{footprint=null;mount={};blocks=[];update()}

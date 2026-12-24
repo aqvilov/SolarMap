@@ -5,7 +5,7 @@ let draft=[],active=-1,model,sequence=0,controller,delay,animation,drag,ground
 let yaw,pitch,scale,heat=false,focus={X:0,Y:0}
 const clock=i=>String(Math.floor(i/12)).padStart(2,'0')+':'+String(i%12*5).padStart(2,'0')
 const limit=(n,min,max)=>Math.min(max,Math.max(min,n))
-const mix=(a,b,t)=>({X:a.X+(b.X-a.X)*t,Y:a.Y+(b.Y-a.Y)*t})
+const mix=(a,b,t)=>({z:(a.z||0)*(1-t)+(b.z||0)*t,X:a.X+(b.X-a.X)*t,Y:a.Y+(b.Y-a.Y)*t})
 function resetView(){
   focus={X:0,Y:0}
   yaw=-.48
@@ -64,7 +64,7 @@ function paint(){
     if(edge){ctx.strokeStyle=edge;ctx.lineWidth=1;ctx.stroke()}
   }
   function line(a,b,color,z=0,width=1){
-    ctx.beginPath();ctx.moveTo(...screen(a,z));ctx.lineTo(...screen(b,z))
+    ctx.beginPath();ctx.moveTo(...screen(a,a.z??z));ctx.lineTo(...screen(b,b.z??z))
     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
   }
   function dot(x,y,r,color){
@@ -102,36 +102,60 @@ function paint(){
   surface(site,'#08222a',null,-.45)
   surface(site,day?'#83aa9a':'#496472','#d5edd7',-.19)
   surface(site,day?'#b3cbbd':'#637d87','#e9faf2',-.09)
-  for(const [index,panel] of model.Panels.entries()){
-    prism(panel,-.09,0,['#234154','#122c40'],heat?'hsl('+(178-174*model.exposure[index])+' 69% 39%)':day?'#185c87':'#163b54','#d4e6f0')
-    const [a,b,c,d]=panel
+  const panels=model.Panels.map((panel,index)=>({
+    index, corners:panel.map((p,j)=>({...p,z:j<2?0:model.Rise}))
+  })).sort((a,b)=>depth(b.corners[0])-depth(a.corners[0]))
+  if(day&&!heat){
+    ctx.save()
+    ctx.beginPath()
+    function cast(points){
+      ctx.moveTo(...screen(points[0]))
+      for(const pt of points)ctx.lineTo(...screen(pt))
+      ctx.closePath()
+    }
+    function project(p,height){
+      const length=height/Math.max(.00001,frame.Up)
+      return {X:p.X-frame.East*length,Y:p.Y-frame.North*length}
+    }
+    for(const b of draft){
+      const base=rect(b)
+      cast(hull([...base,...base.map(p=>project(p,b.Height))]))
+    }
+    if(model.Rise>0){
+      for(const {corners} of panels)cast(hull(corners.map(p=>project(p,p.z))))
+    }
+    ctx.fillStyle='rgba(2,13,35,.52)';ctx.fill()
+    ctx.restore()
+  }
+  for(const {index,corners} of panels){
+    const [a,b,c,d]=corners
+    const base=heat?'hsl('+(178-174*model.exposure[index])+' 69% 39%)':day?'#185c87':'#163b54'
+    if(model.Rise>0){
+      for(const v of [c,d])line({...v,z:-.09},v,'#435963',0,2)
+      for(let j=0;j<4;j++){
+        const p=corners[j],q=corners[(j+1)%4]
+        surface([p,q,{...q,z:q.z-.06},{...p,z:p.z-.06}],'#617886')
+      }
+      surface(corners,base,'#d4e6f0')
+    }else prism(corners,-.09,0,['#234154','#122c40'],base,'#d4e6f0')
     for(let k=1;k<6;k++){
       line(mix(a,d,k/6),mix(b,c,k/6),'#aae1ff85',0,.6)
       if(k<3)line(mix(a,b,k/3),mix(d,c,k/3),'#a6dcff83',0,.7)
     }
-  }
-  if(heat){
-    ctx.fillStyle='white';ctx.font='bold 11px Arial'
-    model.Panels.forEach((p,i)=>{
-      if(unit*Math.hypot(p[1].X-p[0].X,p[1].Y-p[0].Y)*tilt>25){
-        const [x,y]=screen(mix(p[0],p[2],.5))
-        ctx.fillText(Math.round(100*model.exposure[i])+'%',x,y+4)
+    if(day&&!heat){
+      const cell=(x,y)=>mix(mix(a,b,x/4),mix(d,c,x/4),y/4)
+      for(let k=0;k<16;k++){
+        const bit=1<<k,x=k%4,y=Math.floor(k/4)
+        const box=frame.BlockMask[index]&bit
+        if(box||(frame.RowMask[index]&bit)){
+          surface([cell(x,y),cell(x+1,y),cell(x+1,y+1),cell(x,y+1)],box?'#020d23bb':'#6d38becc')
+        }
       }
-    })
-  }
-  if(day&&!heat){
-    ctx.save()
-    ctx.beginPath()
-    for(const b of draft){
-      const base=rect(b)
-      const length=b.Height/Math.max(.00001,frame.Up)
-      const shadow=hull([...base,...base.map(p=>({X:p.X-frame.East*length,Y:p.Y-frame.North*length}))])
-      ctx.moveTo(...screen(shadow[0]))
-      for(const pt of shadow)ctx.lineTo(...screen(pt))
-      ctx.closePath()
     }
-    ctx.fillStyle='rgba(2,13,35,.64)';ctx.fill()
-    ctx.restore()
+    if(heat&&unit*Math.hypot(b.X-a.X,b.Y-a.Y)*tilt>25){
+      ctx.fillStyle='white';ctx.font='bold 11px Arial'
+      ctx.fillText(Math.round(100*model.exposure[index])+'%',...screen(mix(a,c,.5),model.Rise/2))
+    }
   }
   for(const b of [...draft].sort((a,b)=>depth(b)-depth(a))){
     const focus=b===draft[active]
@@ -243,7 +267,55 @@ $('blockForm').oninput=()=>{
   refresh()
 }
 $('studyDate').oninput=refresh
-function refresh(){
+const controls=['tilt','azimuth','rowGap']
+function readMount(){
+  return {Tilt:+$('tilt').value,Azimuth:+$('azimuth').value,RowGap:+$('rowGap').value}
+}
+function setMount(m){
+  $('tilt').value=m.Tilt??0
+  $('azimuth').value=m.Azimuth??((point?.Lat??cities[$('city').selectedIndex][0])<0?0:180)
+  $('rowGap').value=m.RowGap??0
+}
+function requestBody(){
+  const data=params()
+  data.Mount=readMount()
+  data.Blocks=draft
+  data.Day=1+($('studyDate').valueAsNumber-Date.UTC(2023,0,1))/86400000
+  return JSON.stringify({Params:data,Panels:results[selected].Panels})
+}
+for(const id of controls)$(id).oninput=()=>refresh()
+$('restoreMount').onclick=()=>{setMount(mount);refresh()}
+$('optimize').onclick=async()=>{
+  if(!model)return
+  const id=++sequence
+  const previous=readMount()
+  stop()
+  controller?.abort()
+  controller=new AbortController()
+  $('optimize').disabled=$('applyStudy').disabled=true
+  $('comparison').textContent='Checking layouts and comparing annual output…'
+  try{
+    const response=await fetch('/api/v1/orientation',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:requestBody()})
+    if(!response.ok)throw Error('Search failed. Retry with a valid layout.')
+    const {Best,Current,Candidates}=await response.json()
+    if(id!==sequence)return
+    const gain=Best.Net-Current.Net
+    setMount(Best.Net>Current.Net?Best.Mount:previous)
+    refresh(Candidates+' inclined options · '+fmt(Current.Net)+' → '+fmt(Best.Net)+' kWh/year (+'+gain.toFixed(1)+' kWh). Best tested at fixed panel count.')
+  }catch(e){
+    if(id===sequence){
+      $('comparison').textContent=e.message
+      $('optimize').disabled=$('applyStudy').disabled=false
+    }
+  }
+}
+function refresh(message){
+  $('comparison').textContent=typeof message==='string'?message:''
+  $('tiltValue').textContent=$('tilt').value+'°'
+  $('azValue').textContent=Number((+$('azimuth').value).toFixed(2))+'°'
+  $('gapValue').textContent=$('rowGap').value+' m'
+  $('optimize').disabled=true
+
   stop()
   const id=++sequence
   clearTimeout(delay)
@@ -263,16 +335,13 @@ function refresh(){
   delay=setTimeout(async()=>{
     controller=new AbortController()
     try{
-      const data=params()
-      data.Blocks=draft
-      data.Day=1+($('studyDate').valueAsNumber-Date.UTC(2023,0,1))/86400000
-      const response=await fetch('/api/v1/study',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({Params:data,Panels:results[selected].Panels})})
-      if(!response.ok)throw Error('Study unavailable. Check parameters or weather source.')
+      const response=await fetch('/api/v1/study',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:requestBody()})
+      if(!response.ok)throw Error(response.status===400?'Not enough space for this panel count. Reduce the gap, change angles or restore.':'Study unavailable. Check parameters or weather source.')
       const result=await response.json()
       if(id!==sequence)return
       model=result
       const fraction=model.Potential?100*model.Loss/model.Potential:0
-      $('shadeNumbers').innerHTML='<b id="shadeNow"></b><div id="panelCount"></div><div>Annual loss · '+model.Loss.toFixed(1)+' kWh ('+fraction.toFixed(1)+'%)</div><div>Net · '+fmt(model.Potential-model.Loss)+' kWh/year</div>'
+      $('shadeNumbers').innerHTML='<b id="shadeNow"></b><div id="panelCount"></div><div>Annual loss · '+model.Loss.toFixed(1)+' kWh ('+fraction.toFixed(1)+'%)</div><div>Of which rows · '+model.RowLoss.toFixed(1)+' kWh</div><div>Net · '+fmt(model.Potential-model.Loss)+' kWh/year</div>'
       const maxLoss=Math.max(...model.MonthlyLoss,.001)
       model.MonthlyLoss.forEach((v,i)=>{
         const col=element($('season'),'span','')
@@ -287,6 +356,7 @@ function refresh(){
       $('heatInfo').textContent=lit.length?'Average shade during daylight · Teal 0% → Red 100% · '+(worst?'Most shaded: panel '+peak+' ('+(100*worst).toFixed(1)+'%)':'No shade'):'No daylight for this date.'
       $('scene').style.opacity='1'
       $('sunHours').textContent=lit.length?'Daylight · '+(lit.length/12).toFixed(1)+' h':'Polar night'
+      $('optimize').disabled=false
       $('play').disabled=false
       $('applyStudy').disabled=false
       paint()
@@ -297,6 +367,7 @@ $('openStudy').onclick=()=>{
   heat=false
   $('heat').setAttribute('aria-pressed','false')
   $('heatInfo').hidden=true
+  setMount(mount)
   draft=structuredClone(blocks)
   active=draft.length-1
   $('studyDate').value=$('date').value
@@ -313,6 +384,7 @@ $('study').onclose=()=>{
   model=null;ground=null;drag=null
 }
 $('applyStudy').onclick=()=>{
+  mount=readMount()
   blocks=structuredClone(draft)
   $('date').value=$('studyDate').value
   $('study').close()

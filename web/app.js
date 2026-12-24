@@ -4,7 +4,7 @@ const cities=[[-25.75,28.19],[-33.925,18.42],[-29.86,31.02],[-26.2,28.04],[-28.4
 const names=['Economy','Balanced','Resilient']
 const usd=x=>'$'+x.toLocaleString('en-US')
 const fmt=x=>Math.round(x).toLocaleString('en-US')
-let blocks=[], footprint=null, point=null, selected=1, results, generation=0, devices=[]
+let mount={}, blocks=[], footprint=null, point=null, selected=1, results, generation=0, devices=[]
 const key='solarmap-v1'
 try{
  const state=JSON.parse(localStorage.getItem(key))
@@ -13,12 +13,13 @@ try{
  selected=state.selected
  devices=state.devices||[]
  point=state.point||null
+ mount=state.mount||{}
  blocks=state.blocks||[]
  footprint=state.footprint||null
  }
 }catch{}
 function save(){
- const data={selected,devices,point,footprint,blocks}
+ const data={selected,devices,point,footprint,blocks,mount}
  for(const id of ids)data[id]=$(id)[id==='storm'?'checked':'value']
  try{localStorage.setItem(key,JSON.stringify(data))}catch{}
 }
@@ -65,7 +66,12 @@ function render(){
  $('cards').innerHTML=results.map((s,i)=>`<button aria-pressed="${selected===i}" class="${selected===i?'chosen':''}"><b>${names[i]} <em>${s.Coverage.toFixed(1)}%</em></b><span>${usd(s.Cost)}</span>${s.Panels} panels · ${+(s.Panels*.55).toFixed(2)} kWp<br>${s.Battery} kWh battery<br>${60+i*20}% budget cap</button>`).join('')
  document.querySelectorAll('#cards button').forEach((btn,i)=>btn.onclick=()=>{selected=i;render()})
  $('stats').innerHTML='<div>Unmet demand<b>'+fmt(r.Shortfall)+' kWh</b></div><div>Hours with deficit<b>'+r.Hours+' h</b></div><div>Unused solar<b>'+fmt(r.Surplus)+' kWh</b></div>'
- $('annualShade').textContent=blocks.length?blocks.length+(blocks.length===1?' obstacle · ':' obstacles · ')+r.ShadeLoss.toFixed(1)+' kWh/year lost to shade on this system':''
+ const details=[]
+ if(mount.Tilt)details.push(mountLabel(mount))
+ if(blocks.length)details.push(blocks.length+(blocks.length===1?' obstacle':' obstacles'))
+ if(details.length)details.push(r.ShadeLoss.toFixed(1)+' kWh/year lost to shade')
+ $('flatReset').hidden=!mount.Tilt
+ $('annualShade').textContent=details.join(' · ')
  chart(r);save()
 }
 function chart(r){
@@ -97,16 +103,21 @@ function chart(r){
  $('chart').onpointermove=e=>{if(e.target.dataset.i)show(+e.target.dataset.i)}
 }
 for(const id of ids)$(id).oninput=()=>{
- if(id==="city"){point=null;footprint=null;blocks=[]}
+ if(id==="city"){point=null;footprint=null;blocks=[];mount={}}
  if(id==="profile") devices=[];if(id==="profile")$('load').value={school:22,home:9,farm:35}[$(id).value]
  update()
 }
+$('flatReset').onclick=()=>{mount={};update()}
 $('print').onclick=()=>window.print()
 $('reset').onclick=()=>{localStorage.removeItem(key);location.reload()}
 update()
 
 function params(){
- return {Blocks:blocks,Footprint:footprint,Devices:devices,Location:point,City:point?0:$('city').selectedIndex,Profile:$('profile').value,Load:+$('load').value,
+ return {Mount:mount,Blocks:blocks,Footprint:footprint,Devices:devices,Location:point,City:point?0:$('city').selectedIndex,Profile:$('profile').value,Load:+$('load').value,
  Budget:+$('budget').value,Storm:$('storm').checked,
  Day:1+($('date').valueAsNumber-Date.UTC(2023,0,1))/86400000}
+}
+
+function mountLabel(m){
+ return Number(m.Tilt.toFixed(2))+'° tilt · '+Number(m.Azimuth.toFixed(2))+'° azimuth · +'+(m.RowGap||0)+' m between rows'
 }

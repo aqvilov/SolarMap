@@ -51,7 +51,7 @@
 <path stroke="#cadbc7" stroke-width="2" d="M84 0v85M168 0v85"/>
 </g><path fill="url(#fade)" d="M0 0h260v210H0z"/></svg>
 <div id="summary"></div></div>
-<div class="bar compare"><h2>Compare systems</h2><button id="openStudy">☀ &nbsp; 3D &amp; shade</button></div><p id="annualShade"></p><div id="cards"></div>
+<div class="bar compare"><h2>Compare systems</h2><button id="openStudy">☀ &nbsp; 3D &amp; shade</button></div><p id="annualShade"></p><button hidden id="flatReset">Reset to flat layout</button><div id="cards"></div>
 <article>
 <div class="bar"><h2>Energy balance</h2><select id="period" aria-label="Chart period"><option>Hourly</option><option>Monthly</option></select><input id="date" type="date" aria-label="Simulation date" value="2023-06-15" min="2023-01-01" max="2023-12-31" required></div>
 <div class="legend"><i></i>Solar <i></i>Demand <i></i>Unmet demand <span>kWh</span></div>
@@ -92,6 +92,16 @@
 </div>
 <div class="bar timeline"><button id="play">▶ Play</button><input id="clock" aria-label="Local time" type="range" min="0" max="287" value="144"><b id="localTime"></b></div>
 <div class="bar"><input id="studyDate" type="date" min="2023-01-01" max="2023-12-31" required aria-label="Study date"><p id="sunHours"></p></div>
+<div id="mountControls">
+<div class="bar"><h2>Panel orientation</h2><button id="restoreMount">Restore</button><button id="optimize">Find best angles</button></div>
+<div class="angles">
+<label>Tilt <output id="tiltValue"></output><input id="tilt" type="range" min="0" max="70" value="0"></label>
+<label>Azimuth <output id="azValue"></output><input id="azimuth" type="range" min="0" max="360" step="any"></label>
+<label>Extra row gap <output id="gapValue"></output><input id="rowGap" type="range" min="0" max="5" step="0.05"></label>
+</div>
+<p id="comparison" role="status"></p>
+<p>0° north · 90° east · 180° south · 270° west. Flat mode uses the original layout. Violet cells show row shadows.</p>
+</div>
 <p id="heatInfo" hidden></p><p id="gesture">Drag to orbit · Scroll to zoom · Amber dots mark the sun’s daily path.</p>
 </div>
 <div>
@@ -108,7 +118,7 @@
 <label>Height · m<input id="tall" type="number" step="any" min=".1" max="150" required></label>
 <button type="button" id="removeBlock">Remove</button>
 </form>
-<p id="modelInfo">Horizontal modules. Enter heights above the panels. Keep obstacles off the array. Loss assumes uniform light and scales with shaded area.</p>
+<p id="modelInfo">Enter heights above the low edge of the panels. Keep obstacles off the array. Row shading affects direct light. Obstacle loss scales with shaded area.</p>
 <button id="applyStudy">Apply &amp; recalculate</button>
 </div></div></dialog>
 <dialog id="atlas">
@@ -140,7 +150,7 @@
 <label>Panel gap · m<input id="Gap" type="number" step=".001" min="0" max="2" required></label>
 <label>Edge margin · m<input id="Margin" type="number" step=".001" min="0" max="10" required></label>
 </form>
-<p>Flat projection · 550 W per module. Best of six row layouts. Check slope, obstacles and clearances on site. Planner compares up to 40 panels.</p>
+<p>Flat layout · 550 W per module. Tilted rows are recalculated in 3D. Best of six row layouts. Check slope, obstacles and clearances on site. Planner compares up to 40 panels.</p>
 <button id="useShape" disabled>Apply to planner →</button>
 </div>
 </div>
@@ -157,6 +167,6 @@
 <div class="bar"><button type="button" id="cancel">Cancel</button><button id="submitPlan">Save</button></div>
 </form>
 </dialog>
-<footer><b>Model assumptions</b> · Preliminary estimate for horizontal panels with 20% system losses. Off-grid, initially empty battery, 90% usable capacity, 95% efficiency each way. No power limits. Shading uses manually placed obstacles. Illustrative USD costs include $1,000 fixed, $300 per 550 W panel and $300 per kWh of storage. Each option maximizes annual demand served within its spending limit. Verify design and pricing locally.<br>
+<footer><b>Model assumptions</b> · Preliminary estimate with 20% system losses. Tilt uses an assumed direct and diffuse split. Off-grid, initially empty battery, 90% usable capacity, 95% efficiency each way. No power limits. Shading includes tilted rows and manually placed obstacles. Illustrative USD costs include $1,000 fixed, $300 per 550 W panel and $300 per kWh of storage. Each option maximizes annual demand served within its spending limit. Verify design and pricing locally.<br>
 Solar data © <a href="https://open-meteo.com/">Open-Meteo</a> (ERA5, 2023, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map by Natural Earth. Saved projects live on the server. This browser holds the access key and the last draft. Clearing site data removes access.</footer>
 </main><script src="/vendor/leaflet/leaflet.js"></script><script src="/map.js"></script><script src="/app.js"></script><script src="/devices.js"></script><script src="/portfolio.js"></script><script src="/survey.js"></script><script src="/study.js"></script></html>

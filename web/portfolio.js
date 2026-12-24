@@ -39,6 +39,7 @@ function edit(index) {
   if (project) {
     const p = project.Params
     devices = p.Devices || []
+    mount = p.Mount || {}
     blocks = p.Blocks || []
     point = p.Location || null
     footprint = p.Footprint || null
@@ -65,6 +66,7 @@ $('newPlan').onclick = () => {
   })
   selected = 1
   devices = []
+  mount = {}
   blocks = []
   point = null
   footprint = null
@@ -131,6 +133,7 @@ function drawProjects(allocation) {
       } catch (e) { notice(e.message) }
     }
     element(row,'p',[locationLabel(p),p.Profile,People+' people',p.Load+' kWh/day',usd(p.Budget)+' cap',p.Location&&!p.Location.Historical?'Solar estimate':'ERA5 2023',p.Storm?'Cloud test':'Normal'].join(' · '))
+    if(p.Mount?.Tilt) element(row,'p',mountLabel(p.Mount))
     if(p.Footprint) element(row,'p','Site outline · '+p.Footprint.Vertices.length+' corners')
     if (!allocation) return
     const found = allocation.Funded.find(f=>f.Index===i)

@@ -152,3 +152,16 @@ button:disabled{opacity:.6;cursor:wait}
 .seasonTitle{font-size:12px;margin-top:8px}
 #season{height:52px;margin:2px 0 15px}
 @media(max-width:480px){#camera button{padding:6px;font-size:12px}#camera{right:4px}}
+#mountControls{margin-top:12px;padding:12px;border:1px solid #d5e4de;border-radius:12px}
+#mountControls button{padding:7px 10px;font-size:13px}
+#restoreMount{margin-left:auto}
+#optimize{background:#155942;color:white}
+.angles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.angles label{display:flex;flex-wrap:wrap;font-size:13px;margin:12px 0}
+.angles input{width:100%;margin:8px 0 0}
+.angles output{font-size:13px}
+#comparison{font-weight:bold;color:#147453}
+#study #scene{height:clamp(340px,48vh,580px)}
+@media(max-width:650px){.angles{grid-template-columns:1fr;gap:0}.angles label{margin:6px 0}#study #scene{height:320px}#mountControls h2{width:100%}}
+
+#flatReset{padding:5px 0;border:none;color:#147453;background:none;font-size:13px;margin-bottom:8px}
