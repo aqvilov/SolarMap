@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SolarMap · Off-grid planner</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><link rel="stylesheet" href="/style.css">
 <header><div class="wrap bar"><strong><span>☀</span> SolarMap</strong><nav><button id="plannerTab" aria-pressed="true">Planner</button><button id="projectsTab">Projects &amp; impact</button></nav><button id="reset">Reset</button><button id="print">↓ &nbsp; Export PDF</button></div></header>
 <main class="wrap">
 <div id="notice" role="alert" hidden></div>
@@ -13,7 +13,9 @@
 <label for="city">Location</label>
 <select id="city"><option>Pretoria</option><option>Cape Town</option><option>Durban</option><option>Johannesburg</option><option>Upington</option><option disabled>Custom location</option></select>
 <button id="preview" title="Choose any point on the world map"><canvas id="mini"></canvas><span>⤢ &nbsp; Explore world map</span></button>
-<p id="coordinates"></p><div id="sourceControls" hidden>
+<p id="coordinates"></p>
+<button id="satellite">Satellite · Trace roof or land ↗</button>
+<p id="siteSummary"></p><button id="detach" hidden>Remove outline</button><div id="sourceControls" hidden>
 <label for="source">Solar data</label>
 <select id="source"><option value="model">Offline estimate</option><option value="era">ERA5 · 2023 via Open-Meteo</option></select>
 <p id="sourceInfo"></p></div>
@@ -79,7 +81,7 @@
 </div></div>
 </section>
 <dialog id="atlas">
-<div class="bar"><h2>Choose a location</h2><button id="closeMap" aria-label="Close map">×</button></div>
+<div class="bar"><h2>Choose a location</h2><button id="satFromMap">Satellite view</button><button id="closeMap" aria-label="Close map">×</button></div>
 <input type="search" id="search" autocomplete="off" placeholder="Search 1,251 cities or enter latitude, longitude" aria-label="Search cities or coordinates">
 <div id="matches"></div>
 <div id="viewport"><canvas id="world" aria-label="Click to select a location. Drag to pan. Scroll to zoom."></canvas>
@@ -90,6 +92,28 @@
 <label>UTC hours<input required id="utc" type="number" min="-12" max="14" step=".25"></label>
 <button>Use location →</button></div>
 <p>Click to place the pin. Drag to pan. UTC offset is estimated from longitude. Adjust for local time. No daylight saving.</p></form></dialog>
+<dialog id="survey">
+<div class="bar"><h2>Satellite layout</h2><button id="exitSurvey" aria-label="Close satellite view">×</button></div>
+<div class="surveyGrid">
+<div>
+<div id="imagery"></div>
+<div class="bar edits"><button id="undo">Undo point</button><button id="clearShape">Clear</button><button id="focusSite">Recenter</button><p id="satCoords"></p></div>
+<p>Imagery via Esri · Opening this view requests tiles for the visible area.</p><p id="tileStatus" role="status"></p>
+</div>
+<div>
+<p>Click corners in order. The first edge sets the row direction. Drag points to adjust, or drag the map to pan.</p>
+<div id="capacity" aria-live="polite"></div>
+<form id="panelSize">
+<label>Width · m<input id="Width" type="number" step=".001" min=".5" max="3" required></label>
+<label>Length · m<input id="Length" type="number" step=".001" min=".5" max="3" required></label>
+<label>Panel gap · m<input id="Gap" type="number" step=".001" min="0" max="2" required></label>
+<label>Edge margin · m<input id="Margin" type="number" step=".001" min="0" max="10" required></label>
+</form>
+<p>Flat projection · 550 W per module. Best of six row layouts. Check slope, obstacles and clearances on site. Planner compares up to 40 panels.</p>
+<button id="useShape" disabled>Apply to planner →</button>
+</div>
+</div>
+</dialog>
 <dialog id="loads"><form id="schedule"><h2>Appliance schedule</h2><p>Enter local start hours (0–23). Schedules repeat every day and can run overnight.</p><div id="rows"></div><button type="button" id="add">+ Appliance</button><p id="amount"></p><div class="bar"><button type="button" id="defaultLoad">Use preset</button><button type="button" id="dismiss">Cancel</button><button id="apply">Apply</button></div></form></dialog>
 <dialog id="editor">
 <form id="projectForm">
@@ -104,4 +128,4 @@
 </dialog>
 <footer><b>Model assumptions</b> · Preliminary estimate for horizontal panels with 20% system losses. Off-grid, initially empty battery, 90% usable capacity, 95% efficiency each way. No power limits or shading. Illustrative USD costs include $1,000 fixed, $300 per 550 W panel and $300 per kWh of storage. Each option maximizes annual demand served within its spending limit. Verify design and pricing locally.<br>
 Solar data © <a href="https://open-meteo.com/">Open-Meteo</a> (ERA5, 2023, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map by Natural Earth. Saved projects live on the server. This browser holds the access key and the last draft. Clearing site data removes access.</footer>
-</main><script src="/map.js"></script><script src="/app.js"></script><script src="/devices.js"></script><script src="/portfolio.js"></script></html>
+</main><script src="/vendor/leaflet/leaflet.js"></script><script src="/map.js"></script><script src="/app.js"></script><script src="/devices.js"></script><script src="/portfolio.js"></script><script src="/survey.js"></script></html>

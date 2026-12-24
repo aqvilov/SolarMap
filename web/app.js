@@ -4,7 +4,7 @@ const cities=[[-25.75,28.19],[-33.925,18.42],[-29.86,31.02],[-26.2,28.04],[-28.4
 const names=['Economy','Balanced','Resilient']
 const usd=x=>'$'+x.toLocaleString('en-US')
 const fmt=x=>Math.round(x).toLocaleString('en-US')
-let point=null, selected=1, results, generation=0, devices=[]
+let footprint=null, point=null, selected=1, results, generation=0, devices=[]
 const key='solarmap-v1'
 try{
  const state=JSON.parse(localStorage.getItem(key))
@@ -13,10 +13,11 @@ try{
  selected=state.selected
  devices=state.devices||[]
  point=state.point||null
+ footprint=state.footprint||null
  }
 }catch{}
 function save(){
- const data={selected,devices,point}
+ const data={selected,devices,point,footprint}
  for(const id of ids)data[id]=$(id)[id==='storm'?'checked':'value']
  try{localStorage.setItem(key,JSON.stringify(data))}catch{}
 }
@@ -28,6 +29,8 @@ function update(){
  controller?.abort();controller=new AbortController();$("savePlan").disabled=true
  $('money').textContent=usd(+$('budget').value)
  refreshLocation()
+ $('detach').hidden=!footprint
+ $('siteSummary').textContent=footprint?'Checking layout…':''
  $('print').disabled=true
  $('results').inert=true
  $('results').style.opacity='.45'
@@ -43,6 +46,7 @@ function update(){
  if(!response.ok)throw Error(response.status===502?'ERA5 unavailable. Choose Offline estimate or retry.':'Check your project settings.')
  const data=await response.json()
  if(token!==generation)return
+ if(footprint)$('siteSummary').textContent=response.headers.get('X-Site-Layout')||'Outline attached'
  results=data
  render()
  $('status').textContent=(point&&!point.Historical?'Solar estimate':'ERA5 · 2023')+(body.Storm?' · Cloud stress test':'')
@@ -99,7 +103,7 @@ $('reset').onclick=()=>{localStorage.removeItem(key);location.reload()}
 update()
 
 function params(){
- return {Devices:devices,Location:point,City:point?0:$('city').selectedIndex,Profile:$('profile').value,Load:+$('load').value,
+ return {Footprint:footprint,Devices:devices,Location:point,City:point?0:$('city').selectedIndex,Profile:$('profile').value,Load:+$('load').value,
  Budget:+$('budget').value,Storm:$('storm').checked,
  Day:1+($('date').valueAsNumber-Date.UTC(2023,0,1))/86400000}
 }

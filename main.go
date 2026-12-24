@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"encoding/json"
+	"fmt"
 	"io"
 	"io/fs"
 	"log"
@@ -56,6 +57,10 @@ func routes(store *Store) http.Handler {
 		result, err := plan(r.Context(), p, ghi)
 		if err != nil {
 			return
+		}
+		if p.Footprint != nil {
+			layout, _ := p.Footprint.measure()
+			w.Header().Set("X-Site-Layout", fmt.Sprintf("%.1f m2 | %d panels fit | %.2f kWp", layout.Area, layout.Count, layout.KWp))
 		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(result)

@@ -115,13 +115,15 @@ func (f Footprint) measure() (Layout, error) {
 			start := low + shift*(space+f.Gap-float64(num)*step)
 			for k := 0; k < num; k++ {
 				y := start + float64(k)*step
+				nextX := math.Inf(-1)
 				for _, span := range strips(v, y, y+h+2*f.Margin) {
-					left, right := span.x+f.Margin, span.y-f.Margin
+					left, right := max(nextX, span.x+f.Margin), span.y-f.Margin
 					size := int(math.Floor((right - left + f.Gap + 1e-8) / (w + f.Gap)))
 					if size < 1 {
 						continue
 					}
 					right = left + float64(size)*(w+f.Gap) - f.Gap
+					nextX = right + f.Gap
 					bottom := y + f.Margin
 					rows = append(rows, Run{[4]Vertex{geo(left, bottom), geo(right, bottom), geo(right, bottom+h), geo(left, bottom+h)}, size})
 					count += size

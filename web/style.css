@@ -97,3 +97,24 @@ button:disabled{opacity:.6;cursor:wait}
 #status{max-width:100%}
 @media(max-width:680px){#choose .bar{grid-template-columns:1fr 1fr}#atlas{padding:12px}#tools button{padding:4px;font-size:12px}#world{font-size:10px}}
 @media print{#preview{display:block!important}#preview span{display:none}#status{display:block}}
+#satellite,#useShape{width:100%;margin:12px 0 6px;background:#145841;color:white}
+#siteSummary{color:#145841;font-weight:bold}
+#detach{font-size:13px;border:none;padding:6px 0;color:#9e4f33}
+#survey{width:min(1180px,97vw);padding:20px}
+#exitSurvey,#satFromMap{margin-left:auto}
+#satFromMap+#closeMap{margin-left:0}
+.surveyGrid{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:20px;margin-top:12px}
+#imagery{height:clamp(320px,60vh,650px);background:#243e38;border-radius:12px;cursor:crosshair;isolation:isolate}
+#imagery .leaflet-control-attribution{font-size:10px;max-width:100%;white-space:normal}
+#imagery .leaflet-marker-icon{background:#ffb337;border:2px solid white;box-shadow:0 0 3px #000;border-radius:100%}
+.edits{gap:6px;margin:9px 0}
+.edits button,#satFromMap{font-size:13px;padding:8px 10px}
+#capacity{background:#113d34;color:white;padding:15px;border-radius:12px;line-height:1.55;margin-top:10px;font-size:14px}
+#capacity b{display:block;color:#ffdd93;font-size:21px}
+#panelSize{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#panelSize label{display:block;margin:0;font-size:13px}
+#panelSize input{padding:9px;margin-top:4px}
+#tileStatus{color:#a44920}
+@media(max-width:780px){.surveyGrid{grid-template-columns:1fr;gap:6px}#survey{padding:12px}#imagery{height:40vh;min-height:230px}#capacity{padding:10px}#capacity b{display:inline;font-size:16px}#atlas h2{font-size:15px}}
+
+.edits{flex-wrap:wrap}#satCoords{margin-left:auto;font-variant-numeric:tabular-nums}

@@ -115,6 +115,7 @@ el('closeMap').onclick=()=>el('atlas').close()
 el('choose').onsubmit=e=>{
   e.preventDefault()
   const same = point && point.Lat===+el('lat').value && point.Lon===+el('lon').value
+  if(!same)footprint=null
   point={Lat:+el('lat').value,Lon:+el('lon').value,Offset:+el('utc').value*60,Historical:Boolean(same && point.Historical)}
   el('atlas').close()
   update()
