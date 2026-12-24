@@ -1,0 +1,118 @@
+package main
+
+import "math"
+
+type Input struct {
+	City, Budget, Day int
+	Load              float64
+	Profile           string
+	Storm             bool
+}
+
+func (p Input) valid() bool {
+	return p.City >= 0 && p.City < 5 && p.Day >= 1 && p.Day <= 365 && p.Load >= 1 && p.Load <= 60 && p.Budget >= 3000 && p.Budget <= 30000 && (p.Profile == "school" || p.Profile == "home" || p.Profile == "farm")
+}
+
+type System struct{ Panels, Battery, Cost int }
+type Point struct{ Solar, Demand, Missing, Charge float64 }
+type Result struct {
+	System
+	Coverage, Generated, Shortfall, Surplus float64
+	Hours                                   int
+	Daily                                   [24]Point
+	Monthly                                 [12]Point
+}
+
+func profile(p Input) (a [24]float64) {
+	total := 0.
+	for h := range a {
+		a[h] = 1
+		if p.Profile == "school" && h >= 8 && h < 16 {
+			a[h] = 15
+		}
+		if p.Profile == "farm" && h >= 10 && h < 16 {
+			a[h] = 8
+		}
+		if p.Profile == "home" && ((h >= 6 && h < 9) || (h >= 17 && h < 23)) {
+			a[h] = 5
+		}
+		total += a[h]
+	}
+	for h := range a {
+		a[h] *= p.Load / total
+	}
+	return
+}
+
+var monthEnd = [12]int{31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365}
+
+// Each GHI sample represents the hour ending at its timestamp.
+// Treat the weather year as cyclic for the last interval.
+func simulate(p Input, s System, ghi []float64, detail bool) Result {
+	r := Result{System: s}
+	load := profile(p)
+	capacity := float64(s.Battery) * .9
+	charge := 0.
+	month := 0
+	for i := 0; i < 8760; i++ {
+		h := i % 24
+		day := i / 24
+		pv := ghi[(i+1)%8760] * .001 * .8 * .55 * float64(s.Panels)
+		if p.Storm && (day-p.Day+366)%365 < 3 {
+			pv *= .2
+		}
+		demand := load[h]
+		net := pv - demand
+		missing := 0.
+		if net >= 0 {
+			stored := math.Min(capacity-charge, net*.95)
+			charge += stored
+			r.Surplus += math.Max(0, net-stored/.95)
+		} else {
+			used := math.Min(charge, -net/.95)
+			charge -= used
+			missing = math.Max(0, -net-used*.95)
+			if missing > 1e-8 {
+				r.Hours++
+			}
+		}
+		r.Generated += pv
+		r.Shortfall += missing
+		if detail {
+			if day == monthEnd[month] {
+				month++
+			}
+			m := &r.Monthly[month]
+			m.Solar += pv
+			m.Demand += demand
+			m.Missing += missing
+			if day == p.Day-1 {
+				r.Daily[h] = Point{pv, demand, missing, charge}
+			}
+		}
+	}
+	r.Coverage = 100 * (1 - r.Shortfall/(365*p.Load))
+	return r
+}
+
+// Maximize demand served within each spending ceiling. Prefer cheaper ties.
+func plan(p Input, ghi []float64) (out [3]Result) {
+	for i, f := range []float64{.6, .8, 1} {
+		limit := int(float64(p.Budget) * f)
+		best := Result{Shortfall: math.Inf(1)}
+		for n := 2; n <= 40; n++ {
+			for b := 0; b <= 60; b += 5 {
+				cost := 1000 + n*300 + b*300
+				if cost > limit {
+					break
+				}
+				r := simulate(p, System{n, b, cost}, ghi, false)
+				if r.Shortfall < best.Shortfall-1e-7 || (math.Abs(r.Shortfall-best.Shortfall) < 1e-7 && cost < best.Cost) {
+					best = r
+				}
+			}
+		}
+		out[i] = simulate(p, best.System, ghi, true)
+	}
+	return
+}
