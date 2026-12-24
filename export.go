@@ -26,7 +26,7 @@ func exportCSV(weather *Climate) http.HandlerFunc {
 		if err != nil {
 			return
 		}
-		p.shadow, err = p.shadows(r.Context(), plans[req.Selected].Panels)
+		err = p.prepare(r.Context(), plans[req.Selected].Panels, ghi)
 		if err != nil {
 			return
 		}

@@ -45,7 +45,8 @@ func inside(v []xy, p xy) bool {
 }
 
 // Project into a local WGS84 tangent plane with x along the first edge.
-func (f Footprint) measure() (Layout, error) {
+func (f Footprint) measure() (Layout, error) { return f.pack(Mount{}) }
+func (f Footprint) pack(m Mount) (Layout, error) {
 	var best Layout
 	n := len(f.Vertices)
 	if n < 3 || n > 64 {
@@ -69,6 +70,10 @@ func (f Footprint) measure() (Layout, error) {
 		if i == 1 {
 			theta := math.Atan2(y, x)
 			cos, sin = math.Cos(theta), math.Sin(theta)
+			if m.Tilt > 0 {
+				sin, cos = math.Sincos(m.Azimuth * degree)
+				cos = -cos
+			}
 		}
 		v[i] = xy{x*cos + y*sin, -x*sin + y*cos}
 		low = min(low, v[i].y)
@@ -101,13 +106,18 @@ func (f Footprint) measure() (Layout, error) {
 		if rotated {
 			w, h = h, w
 		}
-		step := h + f.Gap
+		gap := f.Gap
+		if m.Tilt > 0 {
+			h *= math.Cos(m.Tilt * degree)
+			gap += m.RowGap
+		}
+		step := h + gap
 		space := high - low - 2*f.Margin
-		num := int(math.Floor((space + f.Gap + 1e-8) / step))
+		num := int(math.Floor((space + gap + 1e-8) / step))
 		for _, shift := range []float64{0, .5, 1} {
 			var rows []Run
 			count := 0
-			start := low + shift*(space+f.Gap-float64(num)*step)
+			start := low + shift*(space+gap-float64(num)*step)
 			for k := 0; k < num; k++ {
 				y := start + float64(k)*step
 				nextX := math.Inf(-1)

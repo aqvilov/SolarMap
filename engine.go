@@ -14,6 +14,8 @@ type Appliance struct {
 }
 
 type Input struct {
+	Mount             Mount
+	plane             []float64
 	Blocks            []Block `json:",omitempty"`
 	shadow            [][]float64
 	Footprint         *Footprint  `json:",omitempty"`
@@ -26,6 +28,9 @@ type Input struct {
 }
 
 func (p Input) valid() bool {
+	if !p.Mount.valid() {
+		return false
+	}
 	if len(p.Blocks) > 8 {
 		return false
 	}
@@ -34,8 +39,8 @@ func (p Input) valid() bool {
 			return false
 		}
 	}
-	if p.Footprint != nil {
-		layout, err := p.Footprint.measure()
+	if p.Footprint != nil || p.Mount.Tilt > 0 {
+		layout, err := p.site().pack(p.Mount)
 		if err != nil || layout.Count == 0 {
 			return false
 		}
@@ -170,8 +175,8 @@ var slots = make(chan struct{}, min(runtime.GOMAXPROCS(0), 8))
 func plan(ctx context.Context, p Input, ghi []float64) (out [3]Result, err error) {
 	var candidates []System
 	limit := 40
-	if p.Footprint != nil {
-		layout, e := p.Footprint.measure()
+	if p.Footprint != nil || p.Mount.Tilt > 0 {
+		layout, e := p.site().pack(p.Mount)
 		if e != nil {
 			return out, e
 		}
@@ -180,7 +185,7 @@ func plan(ctx context.Context, p Input, ghi []float64) (out [3]Result, err error
 			return out, errors.New("no panels fit")
 		}
 	}
-	p.shadow, err = p.shadows(ctx, limit)
+	err = p.prepare(ctx, limit, ghi)
 	if err != nil {
 		return out, err
 	}
@@ -233,6 +238,9 @@ func plan(ctx context.Context, p Input, ghi []float64) (out [3]Result, err error
 
 func generation(p Input, ghi []float64, i, panels int) float64 {
 	pv := ghi[(i+1)%8760] * .001 * .8 * .55 * float64(panels)
+	if p.plane != nil {
+		pv = p.plane[i] * float64(panels)
+	}
 	if p.Storm && (i/24-p.Day+366)%365 < 3 {
 		pv *= .2
 	}

@@ -18,13 +18,14 @@ type Geometry struct {
 type Sun struct{ East, North, Up float64 }
 type Frame struct {
 	Sun
-	Shade []float64
+	Shade              []float64
+	RowMask, BlockMask []uint16
 }
 type Study struct {
 	Geometry
-	Frames          []Frame
-	MonthlyLoss     [12]float64
-	Loss, Potential float64
+	Frames                         []Frame
+	MonthlyLoss                    [12]float64
+	Loss, Potential, RowLoss, Rise float64
 }
 
 func (p Input) location() Location {
@@ -47,7 +48,11 @@ func sunAt(l Location, day int, hour float64) Sun {
 	return Sun{-cd * sa, cl*sd - sl*cd*ca, sl*sd + cl*cd*ca}
 }
 func mix(a, b Vec, k float64) Vec { return Vec{a.X + (b.X-a.X)*k, a.Y + (b.Y-a.Y)*k} }
-func geometry(f *Footprint, count int) Geometry {
+func (p Input) geometry(count int) Geometry {
+	f := p.Footprint
+	if p.Mount.Tilt > 0 {
+		f = p.site()
+	}
 	var g Geometry
 	if f == nil {
 		// Stable origin and ordering across budget tiers.
@@ -59,7 +64,7 @@ func geometry(f *Footprint, count int) Geometry {
 		}
 		return g
 	}
-	layout, _ := f.measure()
+	layout, _ := f.pack(p.Mount)
 	origin := f.Vertices[0]
 	sx, sy := metresPerDegree(origin.Lat)
 	var center Vec
@@ -110,9 +115,13 @@ func grids(panels []Panel) []grid {
 
 // Intersect a sunward ray from the panel plane with the box's x/y slabs.
 // Height limits the ray segment. Stop at the first blocker to avoid double counting.
-func blocked(p Vec, s Sun, boxes []Block) bool {
+func blocked(p Vec, s Sun, boxes []Block) bool { return blockedAt(p, 0, s, boxes) }
+func blockedAt(p Vec, z float64, s Sun, boxes []Block) bool {
 	for _, b := range boxes {
-		lo, hi := 0., b.Height/s.Up
+		if b.Height <= z {
+			continue
+		}
+		lo, hi := 0., (b.Height-z)/s.Up
 		if math.Abs(s.East) < 1e-12 {
 			if math.Abs(p.X-b.X) > b.Width/2 {
 				continue
@@ -164,7 +173,7 @@ func (p Input) shadows(ctx context.Context, count int) ([][]float64, error) {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	points := grids(geometry(p.Footprint, count).Panels)
+	points := grids(p.geometry(count).Panels)
 	table := make([][]float64, count+1)
 	for n := 1; n <= count; n++ {
 		table[n] = make([]float64, 8760)
@@ -195,7 +204,7 @@ func (c *Climate) study(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := req.Params
-	result := Study{Geometry: geometry(p.Footprint, req.Panels)}
+	result := Study{Geometry: p.geometry(req.Panels)}
 	if len(result.Panels) != req.Panels {
 		http.Error(w, "Panels exceed site capacity", 400)
 		return
@@ -204,31 +213,31 @@ func (c *Climate) study(w http.ResponseWriter, r *http.Request) {
 	if ghi == nil {
 		return
 	}
-	points := grids(result.Panels)
+	mount := newRack(result.Geometry, p.Mount)
+	result.Rise = mount.rise
 	for i := 0; i < 288; i++ {
 		frame := Frame{Sun: sunAt(p.location(), p.Day, float64(i)/12)}
-		for _, g := range points {
-			frame.Shade = append(frame.Shade, shade(g, frame.Sun, p.Blocks))
+		frame.Shade = make([]float64, req.Panels)
+		frame.RowMask = make([]uint16, req.Panels)
+		frame.BlockMask = make([]uint16, req.Panels)
+		if frame.Up > 0 {
+			for j := range result.Panels {
+				row, block := mount.masks(j, frame.Sun, p.Blocks)
+				frame.RowMask[j] = row
+				frame.BlockMask[j] = block
+				frame.Shade[j] = fraction(row | block)
+			}
 		}
 		result.Frames = append(result.Frames, frame)
 	}
-	table, err := p.shadows(r.Context(), req.Panels)
+	score, err := p.evaluate(r.Context(), req.Panels, ghi, 1)
 	if err != nil {
 		return
 	}
-	month := 0
-	for i := 0; i < 8760; i++ {
-		if i/24 == monthEnd[month] {
-			month++
-		}
-		pv := generation(p, ghi, i, req.Panels)
-		result.Potential += pv
-		if table != nil {
-			loss := pv * table[req.Panels][i]
-			result.Loss += loss
-			result.MonthlyLoss[month] += loss
-		}
-	}
+	result.Potential = score.Potential
+	result.Loss = score.Loss
+	result.MonthlyLoss = score.MonthlyLoss
+	result.RowLoss = score.RowLoss
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(result)
 }

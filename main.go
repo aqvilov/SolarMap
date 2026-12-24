@@ -35,6 +35,7 @@ func routes(store *Store) http.Handler {
 	mux := http.NewServeMux()
 	weather := climate(sites)
 	mux.HandleFunc("POST /api/v1/study", weather.study)
+	mux.HandleFunc("POST /api/v1/orientation", weather.optimize)
 	mux.HandleFunc("POST /api/v1/layout", measureHandler)
 	mux.HandleFunc("POST /api/v1/impact", store.impact(weather))
 	mux.HandleFunc("POST /api/v1/hourly.csv", exportCSV(weather))
@@ -60,7 +61,7 @@ func routes(store *Store) http.Handler {
 			return
 		}
 		if p.Footprint != nil {
-			layout, _ := p.Footprint.measure()
+			layout, _ := p.site().pack(p.Mount)
 			w.Header().Set("X-Site-Layout", fmt.Sprintf("%.1f m2 | %d panels fit | %.2f kWp", layout.Area, layout.Count, layout.KWp))
 		}
 		w.Header().Set("Content-Type", "application/json")
