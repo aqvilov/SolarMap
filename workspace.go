@@ -133,7 +133,7 @@ func (s *Store) save(ctx context.Context, key string, w Workspace) error {
 }
 
 func decode(w http.ResponseWriter, r *http.Request, target any) bool {
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32768))
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 262144))
 	d.DisallowUnknownFields()
 	return d.Decode(target) == nil && d.Decode(new(any)) == io.EOF
 }

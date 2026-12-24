@@ -16,7 +16,8 @@
 <label for="profile">Building type</label>
 <select id="profile"><option value="school">School</option><option value="farm">Farm</option><option value="home">Home</option></select>
 <label for="load">Daily consumption</label>
-<div class="input"><input id="load" type="number" step=".1" min="1" max="60" required value="22">kWh</div>
+<div class="input"><input id="load" type="number" step=".001" min="1" max="60" required value="22">kWh</div>
+<button id="devices">Configure appliances</button>
 <label for="budget">Available budget <output id="money"></output></label>
 <input type="range" min="3000" max="30000" step="500" id="budget" value="12000">
 <div class="bar ends">$3k <span>$30k</span></div>
@@ -50,7 +51,7 @@
 <div class="legend"><i></i>Solar <i></i>Demand <i></i>Unmet demand <span>kWh</span></div>
 <div id="chart"></div><div id="readout"></div>
 </article>
-<article><h2>Annual performance</h2><div id="stats"></div></article>
+<article><div class="bar"><h2>Annual performance</h2><button id="csv">↓ Hourly CSV</button></div><div id="stats"></div></article>
 </section>
 </div>
 </div>
@@ -73,6 +74,7 @@
 <div id="projects"></div>
 </div></div>
 </section>
+<dialog id="loads"><form id="schedule"><h2>Appliance schedule</h2><p>Enter local start hours (0–23). Schedules repeat every day and can run overnight.</p><div id="rows"></div><button type="button" id="add">+ Appliance</button><p id="amount"></p><div class="bar"><button type="button" id="defaultLoad">Use preset</button><button type="button" id="dismiss">Cancel</button><button id="apply">Apply</button></div></form></dialog>
 <dialog id="editor">
 <form id="projectForm">
 <h2>Save project</h2>
@@ -86,4 +88,4 @@
 </dialog>
 <footer><b>Model assumptions</b> · Preliminary estimate for horizontal panels with 20% system losses. Off-grid, initially empty battery, 90% usable capacity, 95% efficiency each way. No power limits or shading. Illustrative USD costs include $1,000 fixed, $300 per 550 W panel and $300 per kWh of storage. Each option maximizes annual demand served within its spending limit. Verify design and pricing locally.<br>
 Solar data © <a href="https://open-meteo.com/">Open-Meteo</a> (ERA5, 2023, SAST, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map by Natural Earth. Saved projects live on the server. This browser holds the access key and the last draft. Clearing site data removes access.</footer>
-</main><script src="/app.js"></script><script src="/portfolio.js"></script></html>
+</main><script src="/app.js"></script><script src="/devices.js"></script><script src="/portfolio.js"></script></html>

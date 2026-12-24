@@ -4,13 +4,14 @@ const cities=[[-25.75,28.19],[-33.925,18.42],[-29.86,31.02],[-26.2,28.04],[-28.4
 const names=['Economy','Balanced','Resilient']
 const usd=x=>'$'+x.toLocaleString('en-US')
 const fmt=x=>Math.round(x).toLocaleString('en-US')
-let selected=1, results, generation=0
+let selected=1, results, generation=0, devices=[]
 const key='solarmap-v1'
 try{
  const state=JSON.parse(localStorage.getItem(key))
  if(state){
  for(const id of ids) $(id)[id==='storm'?'checked':'value']=state[id]
  selected=state.selected
+ devices=state.devices||[]
  }
 }catch{}
 cities.forEach(([lat,lon],i)=>{
@@ -24,13 +25,14 @@ cities.forEach(([lat,lon],i)=>{
  $('map').append(btn)
 })
 function save(){
- const data={selected}
+ const data={selected,devices}
  for(const id of ids)data[id]=$(id)[id==='storm'?'checked':'value']
  try{localStorage.setItem(key,JSON.stringify(data))}catch{}
 }
 let timer, controller
 function update(){
  const token=++generation
+ $("load").readOnly=devices.length>0; $("devices").textContent=devices.length?devices.length+" appliances · Edit":"Configure appliances"; $("csv").disabled=true
  clearTimeout(timer)
  controller?.abort();controller=new AbortController();$("savePlan").disabled=true
  $('money').textContent=usd(+$('budget').value)
@@ -60,6 +62,7 @@ function update(){
  $('results').style.opacity='1'
  $('print').disabled=false
  $("savePlan").disabled=false
+ $("csv").disabled=false
  }catch{if(token===generation)$('status').textContent='Calculation failed. Check server and reload.'}
  },130)
 }
@@ -100,7 +103,7 @@ function chart(r){
  $('chart').onpointermove=e=>{if(e.target.dataset.i)show(+e.target.dataset.i)}
 }
 for(const id of ids)$(id).oninput=()=>{
- if(id==='profile')$('load').value={school:22,home:9,farm:35}[$(id).value]
+ if(id==="profile") devices=[];if(id==="profile")$('load').value={school:22,home:9,farm:35}[$(id).value]
  update()
 }
 $('print').onclick=()=>window.print()
@@ -108,7 +111,7 @@ $('reset').onclick=()=>{localStorage.removeItem(key);location.reload()}
 update()
 
 function params(){
- return {City:$('city').selectedIndex,Profile:$('profile').value,Load:+$('load').value,
+ return {Devices:devices,City:$('city').selectedIndex,Profile:$('profile').value,Load:+$('load').value,
  Budget:+$('budget').value,Storm:$('storm').checked,
  Day:1+($('date').valueAsNumber-Date.UTC(2023,0,1))/86400000}
 }

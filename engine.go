@@ -7,7 +7,13 @@ import (
 	"sync"
 )
 
+type Appliance struct {
+	Label                      string
+	Count, Watts, Start, Hours int
+}
+
 type Input struct {
+	Devices           []Appliance `json:",omitempty"`
 	City, Budget, Day int
 	Load              float64
 	Profile           string
@@ -15,6 +21,24 @@ type Input struct {
 }
 
 func (p Input) valid() bool {
+	if len(p.Devices) > 0 {
+		if len(p.Devices) > 10 {
+			return false
+		}
+		total := 0
+		for _, d := range p.Devices {
+			if len([]rune(d.Label)) > 35 || d.Count < 1 || d.Count > 500 || d.Watts < 1 || d.Watts > 20000 || d.Start < 0 || d.Start > 23 || d.Hours < 1 || d.Hours > 24 {
+				return false
+			}
+			total += d.Count * d.Watts * d.Hours
+			if total > 60000 {
+				return false
+			}
+		}
+		if math.Abs(float64(total)/1000-p.Load) > 1e-8 {
+			return false
+		}
+	}
 	return p.City >= 0 && p.City < 5 && p.Day >= 1 && p.Day <= 365 && p.Load >= 1 && p.Load <= 60 && p.Budget >= 3000 && p.Budget <= 30000 && (p.Profile == "school" || p.Profile == "home" || p.Profile == "farm")
 }
 
@@ -29,6 +53,14 @@ type Result struct {
 }
 
 func profile(p Input) (a [24]float64) {
+	if len(p.Devices) > 0 {
+		for _, d := range p.Devices {
+			for i := 0; i < d.Hours; i++ {
+				a[(d.Start+i)%24] += float64(d.Count*d.Watts) / 1000
+			}
+		}
+		return
+	}
 	total := 0.
 	for h := range a {
 		a[h] = 1
@@ -54,6 +86,10 @@ var monthEnd = [12]int{31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365}
 // Each GHI sample represents the hour ending at its timestamp.
 // Treat the weather year as cyclic for the last interval.
 func simulate(p Input, s System, ghi []float64, detail bool) Result {
+	return runYear(p, s, ghi, detail, nil)
+}
+
+func runYear(p Input, s System, ghi []float64, detail bool, hourly []Point) Result {
 	r := Result{System: s}
 	load := profile(p)
 	capacity := float64(s.Battery) * .9
@@ -83,6 +119,9 @@ func simulate(p Input, s System, ghi []float64, detail bool) Result {
 		}
 		r.Generated += pv
 		r.Shortfall += missing
+		if hourly != nil {
+			hourly[i] = Point{pv, demand, missing, charge}
+		}
 		if detail {
 			if day == monthEnd[month] {
 				month++

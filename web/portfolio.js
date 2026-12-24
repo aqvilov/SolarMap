@@ -37,6 +37,7 @@ function edit(index) {
   $('savePlan').textContent = project ? 'Update project' : '+ Save project'
   if (project) {
     const p = project.Params
+    devices = p.Devices || []
     $('city').selectedIndex = p.City
     $('profile').value = p.Profile
     $('budget').value = p.Budget
@@ -59,6 +60,7 @@ $('newPlan').onclick = () => {
     else el.value = el.defaultValue
   })
   selected = 1
+  devices = []
   update()
 }
 $('savePlan').onclick = () => {
