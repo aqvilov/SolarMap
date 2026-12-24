@@ -32,6 +32,7 @@ func routes(store *Store) http.Handler {
 		}
 	}
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/v1/impact", store.impact(sites))
 	mux.Handle("GET /api/v1/workspace", store)
 	mux.Handle("PUT /api/v1/workspace", store)
 	dir, _ := fs.Sub(files, "web")
