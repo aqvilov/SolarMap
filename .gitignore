@@ -2,3 +2,4 @@
 *.out
 /.solarmap/
 .env
+node_modules/
