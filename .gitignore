@@ -1,2 +1,4 @@
 /solarmap
 *.out
+/.solarmap/
+.env

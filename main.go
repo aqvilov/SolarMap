@@ -14,7 +14,7 @@ import (
 //go:embed web solar.json
 var files embed.FS
 
-func routes() http.Handler {
+func routes(store *Store) http.Handler {
 	raw, err := files.ReadFile("solar.json")
 	if err != nil {
 		panic(err)
@@ -32,6 +32,8 @@ func routes() http.Handler {
 		}
 	}
 	mux := http.NewServeMux()
+	mux.Handle("GET /api/v1/workspace", store)
+	mux.Handle("PUT /api/v1/workspace", store)
 	dir, _ := fs.Sub(files, "web")
 	mux.Handle("GET /", http.FileServer(http.FS(dir)))
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "ok") })
@@ -57,7 +59,15 @@ func main() {
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
-	srv := http.Server{Addr: addr, Handler: routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 60 * time.Second}
+	dir := os.Getenv("DATA_DIR")
+	if dir == "" {
+		dir = ".solarmap"
+	}
+	store, err := openStore(dir, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv := http.Server{Addr: addr, Handler: routes(store), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Print("SolarMap http://", addr)
 	log.Fatal(srv.ListenAndServe())
 }

@@ -55,7 +55,7 @@ func TestCloudsAndMonths(t *testing.T) {
 	closeTo(t, r.Daily[23].Solar, .044)
 }
 func TestAPI(t *testing.T) {
-	mux := routes()
+	mux := routes(&Store{dir: t.TempDir()})
 	for _, body := range []string{"", "{}", "{}{}", strings.Repeat(" ", 4097), `{"City":5,"Load":15,"Profile":"home","Day":1,"Budget":9000}`, `{"City":0,"Load":15,"Profile":"home","Day":366,"Budget":9000}`} {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/plan", strings.NewReader(body)))
