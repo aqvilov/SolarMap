@@ -13,6 +13,7 @@ type Appliance struct {
 }
 
 type Input struct {
+	Location          *Location   `json:",omitempty"`
 	Devices           []Appliance `json:",omitempty"`
 	City, Budget, Day int
 	Load              float64
@@ -21,6 +22,9 @@ type Input struct {
 }
 
 func (p Input) valid() bool {
+	if p.Location != nil && !p.Location.valid() {
+		return false
+	}
 	if len(p.Devices) > 0 {
 		if len(p.Devices) > 10 {
 			return false

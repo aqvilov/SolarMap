@@ -32,8 +32,9 @@ func routes(store *Store) http.Handler {
 		}
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/v1/impact", store.impact(sites))
-	mux.HandleFunc("POST /api/v1/hourly.csv", exportCSV(sites))
+	weather := climate(sites)
+	mux.HandleFunc("POST /api/v1/impact", store.impact(weather))
+	mux.HandleFunc("POST /api/v1/hourly.csv", exportCSV(weather))
 	mux.Handle("GET /api/v1/workspace", store)
 	mux.Handle("PUT /api/v1/workspace", store)
 	dir, _ := fs.Sub(files, "web")
@@ -47,7 +48,11 @@ func routes(store *Store) http.Handler {
 			http.Error(w, "Invalid project parameters", 400)
 			return
 		}
-		result, err := plan(r.Context(), p, sites[p.City])
+		ghi := weather.forRequest(w, r, p)
+		if ghi == nil {
+			return
+		}
+		result, err := plan(r.Context(), p, ghi)
 		if err != nil {
 			return
 		}

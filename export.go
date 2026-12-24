@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func exportCSV(sites [][]float64) http.HandlerFunc {
+func exportCSV(weather *Climate) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Params   Input
@@ -18,7 +18,10 @@ func exportCSV(sites [][]float64) http.HandlerFunc {
 			return
 		}
 		p := req.Params
-		ghi := sites[p.City]
+		ghi := weather.forRequest(w, r, p)
+		if ghi == nil {
+			return
+		}
 		plans, err := plan(r.Context(), p, ghi)
 		if err != nil {
 			return
@@ -29,8 +32,8 @@ func exportCSV(sites [][]float64) http.HandlerFunc {
 		w.Header().Set("Content-Disposition", "attachment; filename=solarmap-2023.csv")
 		c := csv.NewWriter(w)
 		defer c.Flush()
-		c.Write([]string{"hour_start_SAST", "solar_kWh", "demand_kWh", "missing_kWh", "battery_end_kWh"})
-		start := time.Date(2023, 1, 1, 0, 0, 0, 0, time.FixedZone("SAST", 7200))
+		c.Write([]string{"hour_start_local", "solar_kWh", "demand_kWh", "missing_kWh", "battery_end_kWh"})
+		start := time.Date(2023, 1, 1, 0, 0, 0, 0, time.FixedZone("local", p.offset()*60))
 		f := func(v float64) string { return strconv.FormatFloat(v, 'f', 6, 64) }
 		for i, h := range hours {
 			if c.Write([]string{start.Add(time.Duration(i) * time.Hour).Format(time.RFC3339), f(h.Solar), f(h.Demand), f(h.Missing), f(h.Charge)}) != nil {

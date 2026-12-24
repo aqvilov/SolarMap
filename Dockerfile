@@ -5,6 +5,7 @@ COPY web ./web
 RUN go test ./... && CGO_ENABLED=0 go build -o /solarmap .
 RUN mkdir /data
 FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build --chown=65532:65532 /data /data
 ENV DATA_DIR=/data
 COPY --from=build /solarmap /solarmap

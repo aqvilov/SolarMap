@@ -45,7 +45,7 @@ func allocate(options []Option, budget int) Allocation {
 	return result
 }
 
-func (s *Store) impact(sites [][]float64) http.HandlerFunc {
+func (s *Store) impact(weather *Climate) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Budget, Minimum int
@@ -71,7 +71,11 @@ func (s *Store) impact(sites [][]float64) http.HandlerFunc {
 		}
 		var options []Option
 		for i, p := range data.Projects {
-			systems, err := plan(r.Context(), p.Params, sites[p.Params.City])
+			ghi := weather.forRequest(w, r, p.Params)
+			if ghi == nil {
+				return
+			}
+			systems, err := plan(r.Context(), p.Params, ghi)
 			if err != nil {
 				return
 			}
