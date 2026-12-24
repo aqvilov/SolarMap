@@ -52,3 +52,20 @@ footer{padding:18px 0 36px}a{color:inherit}
 @media(max-width:950px){.layout{grid-template-columns:280px 1fr;gap:12px}.hero svg{opacity:.55}#cards button{padding:10px}#cards em{float:none;display:block}.bar{flex-wrap:wrap}}
 @media(max-width:800px){.layout{display:block}aside{margin-bottom:16px}header small{display:none}#map{max-width:340px;margin:12px auto}article,aside{padding:14px}#cards{gap:5px}#cards button{padding:8px;font-size:12px}#cards span,#stats b{font-size:17px}#cards b{font-size:13px}.legend{font-size:11px;gap:4px}#summary{padding:20px}header button{padding:8px;font-size:13px}.bar{gap:6px}h1{font-size:25px}#status{font-size:11px}}
 @media print{body{zoom:.72;print-color-adjust:exact;-webkit-print-color-adjust:exact}.wrap{width:100%}.layout{display:grid;grid-template-columns:30% 1fr}header button,#status,#readout{display:none}article{break-inside:avoid}footer{font-size:12px}}
+nav{display:flex;gap:4px}nav button{border:0;color:#586d64}nav [aria-pressed=true]{background:#e8f4eb;color:#145841;font-weight:bold}
+#savePlan,#allocate,#newPlan,#submitPlan{background:#145841;color:white}
+#newPlan,#submitPlan,#projects button:first-of-type{margin-left:auto}
+dialog{border:none;border-radius:20px;padding:26px;width:min(410px,94%);color:inherit}
+dialog::backdrop{background:#112e2777}
+form input{width:100%;border:1px solid #ccd9cf;padding:12px;border-radius:9px}
+#allocate{margin:18px 0;width:100%}
+#error,#notice{color:#aa3c23;padding:10px 0}
+#projects article{margin-top:0}
+#projects h2,#heading{overflow-wrap:anywhere;max-width:100%}
+#projects .bar{flex-wrap:wrap}
+#projects p{margin:9px 0}
+#projects .funded{border-left:4px solid #137856}
+#impactSummary:not(:empty){border-radius:14px;padding:20px;background:#113d34;color:white;font-size:18px;margin-bottom:14px;line-height:1.55}
+button:disabled{opacity:.6;cursor:wait}
+@media(max-width:800px){header .bar{height:auto;padding:10px 0}nav{order:4;width:100%}.title{margin-bottom:14px}#portfolio aside{margin-bottom:18px}}
+@media print{nav,button:not(#cards button){display:none!important}article{break-inside:avoid}}

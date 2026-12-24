@@ -28,10 +28,11 @@ function save(){
  for(const id of ids)data[id]=$(id)[id==='storm'?'checked':'value']
  try{localStorage.setItem(key,JSON.stringify(data))}catch{}
 }
-let timer
+let timer, controller
 function update(){
  const token=++generation
  clearTimeout(timer)
+ controller?.abort();controller=new AbortController();$("savePlan").disabled=true
  $('money').textContent=usd(+$('budget').value)
  const city=$('city').selectedIndex
  document.querySelectorAll('#map button').forEach((btn,i)=>{
@@ -48,16 +49,17 @@ function update(){
  $('status').textContent='Calculating…'
  timer=setTimeout(async()=>{
  try{
- const body={city,profile:$('profile').value,load:+$('load').value,budget:+$('budget').value,storm:$('storm').checked,day:1+($('date').valueAsNumber-Date.UTC(2023,0,1))/86400000}
- const response=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const body=params()
+ const response=await fetch('/api/plan',{signal:controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!response.ok)throw Error()
  const data=await response.json()
  if(token!==generation)return
  results=data
  render()
- $('status').textContent='2023 · ERA5 · '+(body.storm?'Cloud stress test':'Historical weather')
+ $('status').textContent='2023 · ERA5 · '+(body.Storm?'Cloud stress test':'Historical weather')
  $('results').style.opacity='1'
  $('print').disabled=false
+ $("savePlan").disabled=false
  }catch{if(token===generation)$('status').textContent='Calculation failed. Check server and reload.'}
  },130)
 }
@@ -104,3 +106,9 @@ for(const id of ids)$(id).oninput=()=>{
 $('print').onclick=()=>window.print()
 $('reset').onclick=()=>{localStorage.removeItem(key);location.reload()}
 update()
+
+function params(){
+ return {City:$('city').selectedIndex,Profile:$('profile').value,Load:+$('load').value,
+ Budget:+$('budget').value,Storm:$('storm').checked,
+ Day:1+($('date').valueAsNumber-Date.UTC(2023,0,1))/86400000}
+}

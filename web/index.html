@@ -2,9 +2,11 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SolarMap · Off-grid planner</title>
 <link rel="stylesheet" href="/style.css">
-<header><div class="wrap bar"><strong><span>☀</span> SolarMap</strong><small>Off-grid planner</small><button id="reset">Reset</button><button id="print">↓ &nbsp; Export PDF</button></div></header>
+<header><div class="wrap bar"><strong><span>☀</span> SolarMap</strong><nav><button id="plannerTab" aria-pressed="true">Planner</button><button id="projectsTab">Projects &amp; impact</button></nav><button id="reset">Reset</button><button id="print">↓ &nbsp; Export PDF</button></div></header>
 <main class="wrap">
-<div class="bar title"><h1>Solar planner</h1><span id="status" role="status"></span></div>
+<div id="notice" role="alert" hidden></div>
+<div id="planner">
+<div class="bar title"><h1 id="heading">Solar planner</h1><button id="savePlan" disabled>+ Save project</button><span id="status" role="status"></span></div>
 <div class="layout">
 <aside>
 <h2>Project settings</h2>
@@ -51,6 +53,37 @@
 <article><h2>Annual performance</h2><div id="stats"></div></article>
 </section>
 </div>
+</div>
+<section id="portfolio" hidden>
+<div class="bar title"><h1>Projects &amp; impact</h1><button id="newPlan">+ New project</button></div>
+<div class="layout">
+<aside>
+<h2>Funding scenario</h2>
+<form id="fund">
+<label for="total">Shared budget · USD</label>
+<input id="total" type="number" value="20000" required min="1" max="900000">
+<label for="floor">Minimum annual coverage · %</label>
+<input id="floor" type="number" value="95" required min="1" max="100">
+<button id="allocate">Allocate budget →</button>
+</form>
+<p>Maximize the number of people served by choosing up to one of three plans per saved site. Equal reach favors lower cost. Count each community only once.</p>
+</aside>
+<div>
+<div id="impactSummary" aria-live="polite"></div>
+<div id="projects"></div>
+</div></div>
+</section>
+<dialog id="editor">
+<form id="projectForm">
+<h2>Save project</h2>
+<label for="name">Site name</label>
+<input required maxlength="80" id="name" pattern=".*\S.*" placeholder="Pretoria Primary School">
+<label for="people">People served</label>
+<input id="people" type="number" required min="1" max="100000" value="200">
+<p id="error" role="alert"></p>
+<div class="bar"><button type="button" id="cancel">Cancel</button><button id="submitPlan">Save</button></div>
+</form>
+</dialog>
 <footer><b>Model assumptions</b> · Preliminary estimate for horizontal panels with 20% system losses. Off-grid, initially empty battery, 90% usable capacity, 95% efficiency each way. No power limits or shading. Illustrative USD costs include $1,000 fixed, $300 per 550 W panel and $300 per kWh of storage. Each option maximizes annual demand served within its spending limit. Verify design and pricing locally.<br>
-Solar data © <a href="https://open-meteo.com/">Open-Meteo</a> (ERA5, 2023, SAST, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map by Natural Earth. Projects are saved in this browser.</footer>
-</main><script src="/app.js"></script></html>
+Solar data © <a href="https://open-meteo.com/">Open-Meteo</a> (ERA5, 2023, SAST, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map by Natural Earth. Saved projects live on the server. This browser holds the access key and the last draft. Clearing site data removes access.</footer>
+</main><script src="/app.js"></script><script src="/portfolio.js"></script></html>
