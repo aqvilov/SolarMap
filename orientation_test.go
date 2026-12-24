@@ -118,3 +118,26 @@ func TestOrientationSearch(t *testing.T) {
 	}
 	t.Log(answer.Current.Net, answer.Best.Net, answer.Best.Mount)
 }
+
+func TestTiltedFootprintLimits(t *testing.T) {
+	f := plot(xy{}, xy{5, 0}, xy{5, 4}, xy{0, 4})
+	p := Input{Profile: "home", Budget: 5000, Load: 12, Day: 8, Footprint: &f, Mount: Mount{Tilt: 25, Azimuth: 90}}
+	packed, err := f.pack(p.Mount)
+	if err != nil || packed.Count == 0 {
+		t.Fatal(err)
+	}
+	p.Mount.RowGap = 4
+	limited, err := f.pack(p.Mount)
+	if err != nil || limited.Count >= packed.Count {
+		t.Fatal(err, limited.Count)
+	}
+	raw, _ := json.Marshal(map[string]any{"Params": p, "Panels": packed.Count})
+	mux := routes(&Store{dir: t.TempDir()})
+	for _, path := range []string{"study", "orientation"} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("POST", "/api/v1/"+path, bytes.NewReader(raw)))
+		if w.Code != 400 {
+			t.Fatal(path, w.Code)
+		}
+	}
+}

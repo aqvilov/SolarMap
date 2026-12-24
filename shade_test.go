@@ -37,6 +37,10 @@ func TestShadowRays(t *testing.T) {
 	closeTo(t, shade(grid, Sun{1, 0, 1}, []Block{b}), 0)
 }
 func TestStudyMatchesPlanAndCSV(t *testing.T) {
+	t.Run("flat", func(t *testing.T) { checkOutputs(t, Mount{}) })
+	t.Run("tilted", func(t *testing.T) { checkOutputs(t, Mount{Tilt: 35, Azimuth: 0, RowGap: .2}) })
+}
+func checkOutputs(t *testing.T, m Mount) {
 	mux := routes(&Store{dir: t.TempDir()})
 	call := func(path string, data any) *bytes.Buffer {
 		raw, _ := json.Marshal(data)
@@ -48,7 +52,7 @@ func TestStudyMatchesPlanAndCSV(t *testing.T) {
 		return w.Body
 	}
 	f := plot(xy{}, xy{8, 0}, xy{8, 6}, xy{0, 6})
-	p := Input{Footprint: &f, Profile: "school", Load: 22, Budget: 12000, Day: 166, Storm: true, Blocks: []Block{{0, 5, 8, 2, 6}}}
+	p := Input{Mount: m, Footprint: &f, Profile: "school", Load: 22, Budget: 12000, Day: 166, Storm: true, Blocks: []Block{{0, 5, 8, 2, 6}}}
 	var plans [3]Result
 	if err := json.Unmarshal(call("/api/plan", p).Bytes(), &plans); err != nil {
 		t.Fatal(err)
@@ -73,9 +77,15 @@ func TestStudyMatchesPlanAndCSV(t *testing.T) {
 		t.Fatal(err)
 	}
 	sum = 0
+	generated := 0.
 	for _, row := range rows[1:] {
+		energy, _ := strconv.ParseFloat(row[1], 64)
+		generated += energy
 		loss, _ := strconv.ParseFloat(row[5], 64)
 		sum += loss
+	}
+	if math.Abs(generated-plan.Generated) > .005 {
+		t.Fatal(generated, plan.Generated)
 	}
 	if math.Abs(sum-study.Loss) > .005 {
 		t.Fatal(sum, study.Loss)
