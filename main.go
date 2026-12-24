@@ -43,7 +43,10 @@ func routes() http.Handler {
 			http.Error(w, "Invalid project parameters", 400)
 			return
 		}
-		result := plan(p, sites[p.City])
+		result, err := plan(r.Context(), p, sites[p.City])
+		if err != nil {
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(result)
 	})

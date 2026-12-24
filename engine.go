@@ -1,6 +1,11 @@
 package main
 
-import "math"
+import (
+	"context"
+	"math"
+	"runtime"
+	"sync"
+)
 
 type Input struct {
 	City, Budget, Day int
@@ -95,24 +100,54 @@ func simulate(p Input, s System, ghi []float64, detail bool) Result {
 	return r
 }
 
-// Maximize demand served within each spending ceiling. Prefer cheaper ties.
-func plan(p Input, ghi []float64) (out [3]Result) {
-	for i, f := range []float64{.6, .8, 1} {
-		limit := int(float64(p.Budget) * f)
-		best := Result{Shortfall: math.Inf(1)}
-		for n := 2; n <= 40; n++ {
-			for b := 0; b <= 60; b += 5 {
-				cost := 1000 + n*300 + b*300
-				if cost > limit {
-					break
-				}
-				r := simulate(p, System{n, b, cost}, ghi, false)
-				if r.Shortfall < best.Shortfall-1e-7 || (math.Abs(r.Shortfall-best.Shortfall) < 1e-7 && cost < best.Cost) {
-					best = r
-				}
+// Bound CPU use across all concurrent HTTP requests.
+var slots = make(chan struct{}, min(runtime.GOMAXPROCS(0), 8))
+
+func plan(ctx context.Context, p Input, ghi []float64) (out [3]Result, err error) {
+	var candidates []System
+	for n := 2; n <= 40; n++ {
+		for b := 0; b <= 60; b += 5 {
+			cost := 1000 + n*300 + b*300
+			if cost > p.Budget {
+				break
+			}
+			candidates = append(candidates, System{n, b, cost})
+		}
+	}
+	// Evaluate each system once. Reduce in catalog order for deterministic ties.
+	loss := make([]float64, len(candidates))
+	var wg sync.WaitGroup
+	workers := min(cap(slots), len(candidates))
+	for k := 0; k < workers; k++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			select {
+			case slots <- struct{}{}:
+				defer func() { <-slots }()
+			case <-ctx.Done():
+				return
+			}
+			for i := k; i < len(candidates) && ctx.Err() == nil; i += workers {
+				loss[i] = simulate(p, candidates[i], ghi, false).Shortfall
+			}
+		}()
+	}
+	wg.Wait()
+	if ctx.Err() != nil {
+		return out, ctx.Err()
+	}
+	for j, percent := range []int{60, 80, 100} {
+		best := 0
+		for i, s := range candidates {
+			if s.Cost*100 > p.Budget*percent {
+				continue
+			}
+			if loss[i] < loss[best]-1e-7 || math.Abs(loss[i]-loss[best]) < 1e-7 && s.Cost < candidates[best].Cost {
+				best = i
 			}
 		}
-		out[i] = simulate(p, best.System, ghi, true)
+		out[j] = simulate(p, candidates[best], ghi, true)
 	}
-	return
+	return out, nil
 }
