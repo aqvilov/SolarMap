@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SolarMap · Off-grid planner</title>
+<link rel="stylesheet" href="/style.css">
+<header><div class="wrap bar"><strong><span>☀</span> SolarMap</strong><small>Off-grid planner</small><button id="reset">Reset</button><button id="print">↓ &nbsp; Export PDF</button></div></header>
+<main class="wrap">
+<div class="bar title"><h1>Solar planner</h1><span id="status" role="status"></span></div>
+<div class="layout">
+<aside>
+<h2>Project settings</h2>
+<label for="city">Location · South Africa</label>
+<select id="city"><option>Pretoria</option><option>Cape Town</option><option>Durban</option><option>Johannesburg</option><option>Upington</option></select>
+<div id="map"><div id="tag"></div></div>
+<label for="profile">Building type</label>
+<select id="profile"><option value="school">School</option><option value="farm">Farm</option><option value="home">Home</option></select>
+<label for="load">Daily consumption</label>
+<div class="input"><input id="load" type="number" step=".1" min="1" max="60" required value="22">kWh</div>
+<label for="budget">Available budget <output id="money"></output></label>
+<input type="range" min="3000" max="30000" step="500" id="budget" value="12000">
+<div class="bar ends">$3k <span>$30k</span></div>
+<hr>
+<label class="cloud"><input id="storm" type="checkbox"> 72-hour cloud stress test</label>
+<p>Reduce solar output by 80% for three days starting on the chart date.</p>
+</aside>
+<section id="results">
+<div class="hero">
+<svg viewBox="0 0 480 210" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#94b7a3"/><stop offset=".68" stop-color="#ffce86"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#113d34"/><stop offset="1" stop-color="#113d34" stop-opacity="0"/></linearGradient>
+<pattern id="cells" width="21" height="17" patternUnits="userSpaceOnUse"><rect width="21" height="17" fill="#184850" stroke="#9fc6b8" stroke-width=".8"/><path d="M7 0v17M14 0v17" stroke="#5b8586" stroke-width=".5"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h480v210H0z"/>
+<circle cx="334" cy="82" r="67" fill="#ffdb88" opacity=".32"/><circle cx="334" cy="82" r="46" fill="#ffea9c"/>
+<path fill="#ad9e71" d="M0 125L168 94 204 101 249 77 310 110 350 96 367 99 425 70 480 96V210H0"/>
+<path fill="#658975" d="M0 117L111 82 175 112 210 96 290 129 383 98 419 103 480 74V210H0"/>
+<path fill="#35695a" d="M0 130Q180 80 350 154L480 106V210H0"/>
+<path fill="#17483c" d="M0 185Q223 131 480 160V210H0"/>
+<g transform="translate(270 121) skewX(-31) rotate(-5)">
+<path stroke="#112f2c" stroke-width="8" d="M50 85v34M207 85v38"/>
+<rect width="252" height="85" fill="url(#cells)" stroke="#d4e4cb" stroke-width="3"/>
+<path stroke="#cadbc7" stroke-width="2" d="M84 0v85M168 0v85"/>
+</g><path fill="url(#fade)" d="M0 0h260v210H0z"/></svg>
+<div id="summary"></div></div>
+<h2>Compare systems</h2><div id="cards"></div>
+<article>
+<div class="bar"><h2>Energy balance</h2><select id="period" aria-label="Chart period"><option>Hourly</option><option>Monthly</option></select><input id="date" type="date" aria-label="Simulation date" value="2023-06-15" min="2023-01-01" max="2023-12-31" required></div>
+<div class="legend"><i></i>Solar <i></i>Demand <i></i>Unmet demand <span>kWh</span></div>
+<div id="chart"></div><div id="readout"></div>
+</article>
+<article><h2>Annual performance</h2><div id="stats"></div></article>
+</section>
+</div>
+<footer><b>Model assumptions</b> · Preliminary estimate for horizontal panels with 20% system losses. Off-grid, initially empty battery, 90% usable capacity, 95% efficiency each way. No power limits or shading. Illustrative USD costs include $1,000 fixed, $300 per 550 W panel and $300 per kWh of storage. Each option maximizes annual demand served within its spending limit. Verify design and pricing locally.<br>
+Solar data © <a href="https://open-meteo.com/">Open-Meteo</a> (ERA5, 2023, SAST, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map by Natural Earth. Projects are saved in this browser.</footer>
+</main><script src="/app.js"></script></html>

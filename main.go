@@ -1,0 +1,60 @@
+package main
+
+import (
+	"embed"
+	"encoding/json"
+	"io"
+	"io/fs"
+	"log"
+	"net/http"
+	"os"
+	"time"
+)
+
+//go:embed web solar.json
+var files embed.FS
+
+func routes() http.Handler {
+	raw, err := files.ReadFile("solar.json")
+	if err != nil {
+		panic(err)
+	}
+	var sites [][]float64
+	if err = json.Unmarshal(raw, &sites); err != nil {
+		panic(err)
+	}
+	if len(sites) != 5 {
+		panic("missing sites")
+	}
+	for _, s := range sites {
+		if len(s) != 8760 {
+			panic("missing hourly data")
+		}
+	}
+	mux := http.NewServeMux()
+	dir, _ := fs.Sub(files, "web")
+	mux.Handle("GET /", http.FileServer(http.FS(dir)))
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "ok") })
+	mux.HandleFunc("POST /api/plan", func(w http.ResponseWriter, r *http.Request) {
+		var p Input
+		d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+		d.DisallowUnknownFields()
+		if d.Decode(&p) != nil || d.Decode(new(any)) != io.EOF || !p.valid() {
+			http.Error(w, "Invalid project parameters", 400)
+			return
+		}
+		result := plan(p, sites[p.City])
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(result)
+	})
+	return mux
+}
+func main() {
+	addr := os.Getenv("ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:8080"
+	}
+	srv := http.Server{Addr: addr, Handler: routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 60 * time.Second}
+	log.Print("SolarMap http://", addr)
+	log.Fatal(srv.ListenAndServe())
+}
