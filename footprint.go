@@ -55,12 +55,7 @@ func (f Footprint) measure() (Layout, error) {
 		return best, errors.New("Check panel dimensions, gap and edge clearance.")
 	}
 	origin := f.Vertices[0]
-	const rad = math.Pi / 180
-	const e2 = .00669437999014
-	lat := origin.Lat * rad
-	r := 1 - e2*math.Pow(math.Sin(lat), 2)
-	sx := 6378137 * rad * math.Cos(lat) / math.Sqrt(r)
-	sy := 6378137 * rad * (1 - e2) / math.Pow(r, 1.5)
+	sx, sy := metresPerDegree(origin.Lat)
 	v := make([]xy, n)
 	var cos, sin, low, high float64
 	for i, p := range f.Vertices {
@@ -187,4 +182,13 @@ func measureHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(result)
+}
+func metresPerDegree(latitude float64) (float64, float64) {
+	const rad = math.Pi / 180
+	const e2 = .00669437999014
+	lat := latitude * rad
+	r := 1 - e2*math.Pow(math.Sin(lat), 2)
+	sx := 6378137 * rad * math.Cos(lat) / math.Sqrt(r)
+	sy := 6378137 * rad * (1 - e2) / math.Pow(r, 1.5)
+	return sx, sy
 }

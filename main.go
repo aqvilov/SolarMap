@@ -34,6 +34,7 @@ func routes(store *Store) http.Handler {
 	}
 	mux := http.NewServeMux()
 	weather := climate(sites)
+	mux.HandleFunc("POST /api/v1/study", weather.study)
 	mux.HandleFunc("POST /api/v1/layout", measureHandler)
 	mux.HandleFunc("POST /api/v1/impact", store.impact(weather))
 	mux.HandleFunc("POST /api/v1/hourly.csv", exportCSV(weather))

@@ -14,6 +14,8 @@ type Appliance struct {
 }
 
 type Input struct {
+	Blocks            []Block `json:",omitempty"`
+	shadow            [][]float64
 	Footprint         *Footprint  `json:",omitempty"`
 	Location          *Location   `json:",omitempty"`
 	Devices           []Appliance `json:",omitempty"`
@@ -24,6 +26,14 @@ type Input struct {
 }
 
 func (p Input) valid() bool {
+	if len(p.Blocks) > 8 {
+		return false
+	}
+	for _, b := range p.Blocks {
+		if math.Abs(b.X) > 3000 || math.Abs(b.Y) > 3000 || b.Width < .1 || b.Width > 100 || b.Depth < .1 || b.Depth > 100 || b.Height < .1 || b.Height > 150 {
+			return false
+		}
+	}
 	if p.Footprint != nil {
 		layout, err := p.Footprint.measure()
 		if err != nil || layout.Count == 0 {
@@ -60,6 +70,7 @@ type Result struct {
 	System
 	Coverage, Generated, Shortfall, Surplus float64
 	Hours                                   int
+	ShadeLoss                               float64
 	Daily                                   [24]Point
 	Monthly                                 [12]Point
 }
@@ -110,9 +121,11 @@ func runYear(p Input, s System, ghi []float64, detail bool, hourly []Point) Resu
 	for i := 0; i < 8760; i++ {
 		h := i % 24
 		day := i / 24
-		pv := ghi[(i+1)%8760] * .001 * .8 * .55 * float64(s.Panels)
-		if p.Storm && (day-p.Day+366)%365 < 3 {
-			pv *= .2
+		pv := generation(p, ghi, i, s.Panels)
+		if p.shadow != nil {
+			loss := pv * p.shadow[s.Panels][i]
+			r.ShadeLoss += loss
+			pv -= loss
 		}
 		demand := load[h]
 		net := pv - demand
@@ -167,6 +180,10 @@ func plan(ctx context.Context, p Input, ghi []float64) (out [3]Result, err error
 			return out, errors.New("no panels fit")
 		}
 	}
+	p.shadow, err = p.shadows(ctx, limit)
+	if err != nil {
+		return out, err
+	}
 	for n := min(2, limit); n <= limit; n++ {
 		for b := 0; b <= 60; b += 5 {
 			cost := 1000 + n*300 + b*300
@@ -212,4 +229,12 @@ func plan(ctx context.Context, p Input, ghi []float64) (out [3]Result, err error
 		out[j] = simulate(p, candidates[best], ghi, true)
 	}
 	return out, nil
+}
+
+func generation(p Input, ghi []float64, i, panels int) float64 {
+	pv := ghi[(i+1)%8760] * .001 * .8 * .55 * float64(panels)
+	if p.Storm && (i/24-p.Day+366)%365 < 3 {
+		pv *= .2
+	}
+	return pv
 }

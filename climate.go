@@ -52,16 +52,10 @@ func (p Input) offset() int {
 // Like the archived series, samples are indexed by the end of each interval.
 func estimate(l Location) []float64 {
 	year := make([]float64, 8760)
-	const rad = math.Pi / 180
-	lat := l.Lat * rad
 	for day := 1; day <= 365; day++ {
-		b := 2 * math.Pi * float64(day-81) / 365
-		delta := 23.45 * rad * math.Sin(b)
-		equation := 9.87*math.Sin(2*b) - 7.53*math.Cos(b) - 1.5*math.Sin(b)
 		flux := 1361 * (1 + .033*math.Cos(2*math.Pi*float64(day)/365))
 		for h := 0; h < 24; h++ {
-			angle := (float64(h) + .5 - 12 + (4*l.Lon+equation-float64(l.Offset))/60) * 15 * rad
-			elevation := math.Sin(lat)*math.Sin(delta) + math.Cos(lat)*math.Cos(delta)*math.Cos(angle)
+			elevation := sunAt(l, day, float64(h)+.5).Up
 			year[((day-1)*24+h+1)%8760] = flux * .55 * math.Max(0, elevation)
 		}
 	}
