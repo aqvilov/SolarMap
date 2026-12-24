@@ -39,6 +39,7 @@ function edit(index) {
   if (project) {
     const p = project.Params
     devices = p.Devices || []
+    blocks = p.Blocks || []
     point = p.Location || null
     footprint = p.Footprint || null
     $('city').selectedIndex = p.City
@@ -64,6 +65,7 @@ $('newPlan').onclick = () => {
   })
   selected = 1
   devices = []
+  blocks = []
   point = null
   footprint = null
   update()

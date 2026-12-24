@@ -51,7 +51,7 @@
 <path stroke="#cadbc7" stroke-width="2" d="M84 0v85M168 0v85"/>
 </g><path fill="url(#fade)" d="M0 0h260v210H0z"/></svg>
 <div id="summary"></div></div>
-<h2>Compare systems</h2><div id="cards"></div>
+<div class="bar compare"><h2>Compare systems</h2><button id="openStudy">☀ &nbsp; 3D &amp; shade</button></div><p id="annualShade"></p><div id="cards"></div>
 <article>
 <div class="bar"><h2>Energy balance</h2><select id="period" aria-label="Chart period"><option>Hourly</option><option>Monthly</option></select><input id="date" type="date" aria-label="Simulation date" value="2023-06-15" min="2023-01-01" max="2023-12-31" required></div>
 <div class="legend"><i></i>Solar <i></i>Demand <i></i>Unmet demand <span>kWh</span></div>
@@ -80,6 +80,37 @@
 <div id="projects"></div>
 </div></div>
 </section>
+<dialog id="study">
+<div class="bar"><h2>Solar station in 3D</h2><button id="closeStudy" aria-label="Close 3D view">×</button></div>
+<p id="studyTitle"></p>
+<div class="studyGrid">
+<div>
+<div id="sky">
+<canvas id="scene" aria-label="3D solar array. Drag to orbit and scroll to zoom."></canvas>
+<div id="solarAngles"></div>
+<div id="camera"><button id="heat" aria-pressed="false">Day heatmap</button><button id="fitArray">Array</button><button id="above">Top</button><button id="homeView">Reset view</button><button id="closer">+</button><button id="farther">−</button></div>
+</div>
+<div class="bar timeline"><button id="play">▶ Play</button><input id="clock" aria-label="Local time" type="range" min="0" max="287" value="144"><b id="localTime"></b></div>
+<div class="bar"><input id="studyDate" type="date" min="2023-01-01" max="2023-12-31" required aria-label="Study date"><p id="sunHours"></p></div>
+<p id="heatInfo" hidden></p><p id="gesture">Drag to orbit · Scroll to zoom · Amber dots mark the sun’s daily path.</p>
+</div>
+<div>
+<div id="shadeNumbers" aria-live="polite"></div>
+<p class="seasonTitle">Monthly loss · kWh</p><div id="season" aria-label="Monthly shading loss in kilowatt-hours"></div>
+<div class="bar"><h2>Obstacles</h2><button id="addBlock">+ Add</button></div>
+<p id="studyHelp">Add a building or wall to cast shadows. Click the ground to position the selected obstacle.</p>
+<select hidden id="obstacles" aria-label="Active obstacle"></select>
+<form id="blockForm" hidden>
+<label>East · m<input id="east" type="number" step="any" min="-3000" max="3000" required></label>
+<label>North · m<input id="north" type="number" step="any" min="-3000" max="3000" required></label>
+<label>Width · m<input id="wide" type="number" step="any" min=".1" max="100" required></label>
+<label>Depth · m<input id="deep" type="number" step="any" min=".1" max="100" required></label>
+<label>Height · m<input id="tall" type="number" step="any" min=".1" max="150" required></label>
+<button type="button" id="removeBlock">Remove</button>
+</form>
+<p id="modelInfo">Horizontal modules. Enter heights above the panels. Keep obstacles off the array. Loss assumes uniform light and scales with shaded area.</p>
+<button id="applyStudy">Apply &amp; recalculate</button>
+</div></div></dialog>
 <dialog id="atlas">
 <div class="bar"><h2>Choose a location</h2><button id="satFromMap">Satellite view</button><button id="closeMap" aria-label="Close map">×</button></div>
 <input type="search" id="search" autocomplete="off" placeholder="Search 1,251 cities or enter latitude, longitude" aria-label="Search cities or coordinates">
@@ -126,6 +157,6 @@
 <div class="bar"><button type="button" id="cancel">Cancel</button><button id="submitPlan">Save</button></div>
 </form>
 </dialog>
-<footer><b>Model assumptions</b> · Preliminary estimate for horizontal panels with 20% system losses. Off-grid, initially empty battery, 90% usable capacity, 95% efficiency each way. No power limits or shading. Illustrative USD costs include $1,000 fixed, $300 per 550 W panel and $300 per kWh of storage. Each option maximizes annual demand served within its spending limit. Verify design and pricing locally.<br>
+<footer><b>Model assumptions</b> · Preliminary estimate for horizontal panels with 20% system losses. Off-grid, initially empty battery, 90% usable capacity, 95% efficiency each way. No power limits. Shading uses manually placed obstacles. Illustrative USD costs include $1,000 fixed, $300 per 550 W panel and $300 per kWh of storage. Each option maximizes annual demand served within its spending limit. Verify design and pricing locally.<br>
 Solar data © <a href="https://open-meteo.com/">Open-Meteo</a> (ERA5, 2023, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map by Natural Earth. Saved projects live on the server. This browser holds the access key and the last draft. Clearing site data removes access.</footer>
-</main><script src="/vendor/leaflet/leaflet.js"></script><script src="/map.js"></script><script src="/app.js"></script><script src="/devices.js"></script><script src="/portfolio.js"></script><script src="/survey.js"></script></html>
+</main><script src="/vendor/leaflet/leaflet.js"></script><script src="/map.js"></script><script src="/app.js"></script><script src="/devices.js"></script><script src="/portfolio.js"></script><script src="/survey.js"></script><script src="/study.js"></script></html>
