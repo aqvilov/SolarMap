@@ -11,11 +11,15 @@ const horizon = 25
 
 // USD at year-one prices, annual rates in percentage points.
 type Assumptions struct {
-	BaseCost, PanelCost, StorageCost           float64
-	Tariff, TariffGrowth, Discount, CostGrowth float64
-	MaintenancePct, PanelFade, BatteryFade     float64
-	BatteryLife, InverterLife                  int
-	BatteryPerKWh, InverterCost                float64
+	PurchaseTaxPct, GrantPct, GrantAmount               float64
+	LoanPct, LoanRate                                   float64
+	LoanYears                                           int
+	ExportPct, ExportTariff, ExportGrowth, ExportTaxPct float64
+	BaseCost, PanelCost, StorageCost                    float64
+	Tariff, TariffGrowth, Discount, CostGrowth          float64
+	MaintenancePct, PanelFade, BatteryFade              float64
+	BatteryLife, InverterLife                           int
+	BatteryPerKWh, InverterCost                         float64
 }
 
 func defaultsFinance() Assumptions {
@@ -25,7 +29,13 @@ func defaultsFinance() Assumptions {
 }
 
 func (a Assumptions) valid() bool {
-	return a.BaseCost >= 0 && a.BaseCost <= 100000 && a.PanelCost >= 0 && a.PanelCost <= 10000 &&
+	return a.PurchaseTaxPct >= 0 && a.PurchaseTaxPct <= 100 &&
+		a.GrantPct >= 0 && a.GrantPct <= 100 && a.GrantAmount >= 0 && a.GrantAmount <= 2000000 &&
+		a.LoanPct >= 0 && a.LoanPct <= 100 && a.LoanRate >= 0 && a.LoanRate <= 100 &&
+		a.LoanYears >= 0 && a.LoanYears <= horizon && (a.LoanPct == 0 || a.LoanYears > 0) &&
+		a.ExportPct >= 0 && a.ExportPct <= 100 && a.ExportTariff >= 0 && a.ExportTariff <= 100 &&
+		a.ExportGrowth >= -20 && a.ExportGrowth <= 30 && a.ExportTaxPct >= 0 && a.ExportTaxPct <= 100 &&
+		a.BaseCost >= 0 && a.BaseCost <= 100000 && a.PanelCost >= 0 && a.PanelCost <= 10000 &&
 		a.BaseCost+a.PanelCost >= 1 && a.StorageCost >= 0 && a.StorageCost <= 10000 &&
 		a.Tariff >= 0 && a.Tariff <= 100 && a.TariffGrowth >= -20 && a.TariffGrowth <= 30 &&
 		a.Discount >= 0 && a.Discount <= 50 && a.CostGrowth >= -20 && a.CostGrowth <= 30 &&
@@ -36,18 +46,21 @@ func (a Assumptions) valid() bool {
 }
 
 type CashFlow struct {
-	Year                                              int
-	PanelPct, UsableKWh, Generated, Delivered, Tariff float64
-	Savings, Maintenance, BatteryCost, InverterCost   float64
-	Net, Discounted, Balance, PresentBalance          float64
+	Installation, PurchaseTax, Grant, LoanDraw         float64
+	Principal, Interest, Payment, Debt                 float64
+	Surplus, Exported, ExportPrice, Revenue, ExportTax float64
+	Year                                               int
+	PanelPct, UsableKWh, Generated, Delivered, Tariff  float64
+	Savings, Maintenance, BatteryCost, InverterCost    float64
+	Net, Discounted, Balance, PresentBalance           float64
 }
 
 type Forecast struct {
-	Panels, Battery                                 int
-	Cost                                            float64
-	ROI, NPV                                        float64
-	Payback, DiscountedPayback, LCOE, DeliveredCost *float64
-	Years                                           [horizon + 1]CashFlow
+	Panels, Battery                                                                   int
+	Cost                                                                              float64
+	Equity, MonthlyPayment, TotalInterest, TotalTax, TotalRevenue, TotalExported, NPV float64
+	ROI, Payback, DiscountedPayback, LCOE, DeliveredCost                              *float64
+	Years                                                                             [horizon + 1]CashFlow
 }
 
 // First crossing with linear interpolation. Later replacements can lower the balance again.
@@ -59,10 +72,51 @@ func crossing(previous, flow float64, year int) *float64 {
 	return nil
 }
 
+// Fixed monthly payments at a nominal annual rate, aggregated into year-end cash flows.
+func (f *Forecast) fund(a Assumptions) {
+	start := &f.Years[0]
+	start.Installation = f.Cost
+	start.PurchaseTax = f.Cost * (a.PurchaseTaxPct / 100)
+	f.TotalTax = start.PurchaseTax
+	start.Grant = min(f.Cost, f.Cost*(a.GrantPct/100)+a.GrantAmount)
+	required := (f.Cost - start.Grant) + start.PurchaseTax
+	start.LoanDraw = required * (a.LoanPct / 100)
+	start.Debt = start.LoanDraw
+	f.Equity = required - start.LoanDraw
+	start.Net = -f.Equity
+	start.Discounted, start.Balance, start.PresentBalance = start.Net, start.Net, start.Net
+	if start.Debt == 0 {
+		return
+	}
+
+	months := 12 * a.LoanYears
+	rate := a.LoanRate / 1200
+	f.MonthlyPayment = start.Debt / float64(months)
+	if rate > 0 {
+		f.MonthlyPayment = start.Debt * rate / -math.Expm1(-float64(months)*math.Log1p(rate))
+	}
+	debt := start.Debt
+	for m := 1; m <= months; m++ {
+		row := &f.Years[(m-1)/12+1]
+		interest := debt * rate
+		principal := min(debt, f.MonthlyPayment-interest)
+		if m == months {
+			principal = debt
+		}
+		debt -= principal
+		row.Principal += principal
+		row.Interest += interest
+		row.Payment = row.Principal + row.Interest
+		row.Debt = debt
+		f.TotalInterest += interest
+	}
+}
+
 func projectCash(ctx context.Context, p Input, s System, ghi []float64, a Assumptions) (Forecast, error) {
 	capital := a.BaseCost + float64(s.Panels)*a.PanelCost + float64(s.Battery)*a.StorageCost
 	f := Forecast{Panels: s.Panels, Battery: s.Battery, Cost: capital}
-	f.Years[0] = CashFlow{Net: -capital, Discounted: -capital, Balance: -capital, PresentBalance: -capital}
+	f.fund(a)
+	// Keep gross plant costs independent of financing, incentives and export income.
 	costs, generated, delivered := capital, 0., 0.
 	for y := 1; y <= horizon; y++ {
 		if err := ctx.Err(); err != nil {
@@ -81,6 +135,14 @@ func projectCash(ctx context.Context, p Input, s System, ghi []float64, a Assump
 		row.Delivered = max(0, min(r.Generated, p.Load*365-r.Shortfall))
 		row.Tariff = a.Tariff * math.Pow(1+a.TariffGrowth/100, float64(age))
 		row.Savings = row.Delivered * row.Tariff
+		row.Surplus = r.Surplus
+		row.Exported = r.Surplus * (a.ExportPct / 100)
+		row.ExportPrice = a.ExportTariff * math.Pow(1+a.ExportGrowth/100, float64(age))
+		row.Revenue = row.Exported * row.ExportPrice
+		row.ExportTax = row.Revenue * (a.ExportTaxPct / 100)
+		f.TotalTax += row.ExportTax
+		f.TotalRevenue += row.Revenue
+		f.TotalExported += row.Exported
 		growth := math.Pow(1+a.CostGrowth/100, float64(age))
 		row.Maintenance = capital * a.MaintenancePct / 100 * growth
 		if age > 0 && batteryAge == 0 {
@@ -94,19 +156,22 @@ func projectCash(ctx context.Context, p Input, s System, ghi []float64, a Assump
 		costs += expenses * discount
 		generated += row.Generated * discount
 		delivered += row.Delivered * discount
-		row.Net = row.Savings - expenses
+		row.Net = row.Savings - expenses + (row.Revenue - row.ExportTax) - row.Payment
 		row.Discounted = row.Net * discount
 		prev := f.Years[age]
 		row.Balance = prev.Balance + row.Net
 		row.PresentBalance = prev.PresentBalance + row.Discounted
-		if f.Payback == nil {
+		if f.Equity > 0 && f.Payback == nil {
 			f.Payback = crossing(prev.Balance, row.Net, y)
 		}
-		if f.DiscountedPayback == nil {
+		if f.Equity > 0 && f.DiscountedPayback == nil {
 			f.DiscountedPayback = crossing(prev.PresentBalance, row.Discounted, y)
 		}
 	}
-	f.ROI = 100 * f.Years[horizon].Balance / capital
+	if f.Equity > 0 {
+		roi := 100 * f.Years[horizon].Balance / f.Equity
+		f.ROI = &roi
+	}
 	f.NPV = f.Years[horizon].PresentBalance
 	if generated > 0 {
 		v := costs / generated
