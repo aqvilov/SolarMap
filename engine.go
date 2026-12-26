@@ -14,6 +14,7 @@ type Appliance struct {
 }
 
 type Input struct {
+	Finance           *Assumptions `json:",omitempty"`
 	Mount             Mount
 	plane             []float64
 	Blocks            []Block `json:",omitempty"`
@@ -28,7 +29,7 @@ type Input struct {
 }
 
 func (p Input) valid() bool {
-	if !p.Mount.valid() {
+	if (p.Finance != nil && !p.Finance.valid()) || !p.Mount.valid() {
 		return false
 	}
 	if len(p.Blocks) > 8 {
@@ -118,15 +119,19 @@ func simulate(p Input, s System, ghi []float64, detail bool) Result {
 }
 
 func runYear(p Input, s System, ghi []float64, detail bool, hourly []Point) Result {
+	return simulateAged(p, s, ghi, detail, hourly, 1, 1)
+}
+
+func simulateAged(p Input, s System, ghi []float64, detail bool, hourly []Point, pvFactor, storageFactor float64) Result {
 	r := Result{System: s}
 	load := profile(p)
-	capacity := float64(s.Battery) * .9
+	capacity := float64(s.Battery) * .9 * storageFactor
 	charge := 0.
 	month := 0
 	for i := 0; i < 8760; i++ {
 		h := i % 24
 		day := i / 24
-		pv := generation(p, ghi, i, s.Panels)
+		pv := generation(p, ghi, i, s.Panels) * pvFactor
 		if p.shadow != nil {
 			loss := pv * p.shadow[s.Panels][i]
 			r.ShadeLoss += loss
@@ -173,6 +178,11 @@ func runYear(p Input, s System, ghi []float64, detail bool, hourly []Point) Resu
 var slots = make(chan struct{}, min(runtime.GOMAXPROCS(0), 8))
 
 func plan(ctx context.Context, p Input, ghi []float64) (out [3]Result, err error) {
+	return p.size(ctx, ghi)
+}
+
+// Keep the prepared irradiance and shade arrays for follow-up simulations.
+func (p *Input) size(ctx context.Context, ghi []float64) (out [3]Result, err error) {
 	var candidates []System
 	limit := 40
 	if p.Footprint != nil || p.Mount.Tilt > 0 {
@@ -213,7 +223,7 @@ func plan(ctx context.Context, p Input, ghi []float64) (out [3]Result, err error
 				return
 			}
 			for i := k; i < len(candidates) && ctx.Err() == nil; i += workers {
-				loss[i] = simulate(p, candidates[i], ghi, false).Shortfall
+				loss[i] = simulate(*p, candidates[i], ghi, false).Shortfall
 			}
 		}()
 	}
@@ -231,7 +241,7 @@ func plan(ctx context.Context, p Input, ghi []float64) (out [3]Result, err error
 				best = i
 			}
 		}
-		out[j] = simulate(p, candidates[best], ghi, true)
+		out[j] = simulate(*p, candidates[best], ghi, true)
 	}
 	return out, nil
 }
