@@ -173,7 +173,7 @@ button:disabled{opacity:.6;cursor:wait}
 #financeDialog p{margin:8px 0}
 .financeGrid{display:grid;grid-template-columns:310px minmax(0,1fr);gap:24px;margin:18px 0}
 #assumptions{background:#f4f6f2;border-radius:14px;padding:17px}
-#rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px;margin:14px 0}
+#rates>div:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px;margin:14px 0}
 #rates label{display:block;margin:0;font-size:12px}
 #rates input{margin-top:5px;font-weight:normal;padding:9px}
 #rates input:invalid{border-color:#ad4022}
@@ -201,3 +201,8 @@ button:disabled{opacity:.6;cursor:wait}
 #projection[inert]{opacity:.25}
 #openStudy{margin-left:0}
 @media(max-width:600px){.compare h2{width:100%}#openFinance{margin-left:0;font-size:13px;padding:8px}}
+#financeTabs button{flex:1;padding:9px 4px}
+#rateError{color:#aa3c23}
+#fundSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px;background:#f4f6f2;border-radius:12px;font-size:12px;margin-bottom:12px}
+#fundSummary b{display:block;font-size:15px;margin-top:3px;overflow-wrap:anywhere}
+@media(max-width:600px){#fundSummary{grid-template-columns:repeat(2,minmax(0,1fr))}}

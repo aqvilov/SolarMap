@@ -1,6 +1,6 @@
 ;(() => {
   const dialog = $('financeDialog')
-  const fields = [
+  const costs = [
     ['BaseCost','Install + inverter $',0,100000], ['PanelCost','Per panel $',0,10000],
     ['StorageCost','Storage $/kWh',0,10000], ['MaintenancePct','O&M % of cost',0,100],
     ['Tariff','Avoided $/kWh',0,100], ['TariffGrowth','Tariff growth %',-20,30],
@@ -10,9 +10,27 @@
     ['BatteryPerKWh','New battery $/kWh',0,10000], ['InverterLife','Inverter life (yr)',1,25],
     ['InverterCost','New inverter $',0,100000]
   ]
-  for (const [id,label,min,max] of fields) {
-    const input = element(element($('rates'),'label',label),'input','')
-    Object.assign(input,{type:'number',id,min,max,step:id.endsWith('Life')?1:'any',required:true})
+  const funding = [
+    ['GrantPct','Grant %',0,100], ['GrantAmount','Fixed grant $',0,2000000],
+    ['PurchaseTaxPct','Purchase tax %',0,100], ['LoanPct','Financed share %',0,100],
+    ['LoanRate','Annual interest %',0,100], ['LoanYears','Loan term (yr)',0,25],
+    ['ExportPct','Surplus sold %',0,100], ['ExportTariff','Sale $/kWh',0,100],
+    ['ExportGrowth','Sale price growth %',-20,30], ['ExportTaxPct','Sales revenue tax %',0,100]
+  ]
+  const fields = [...costs,...funding]
+  function tab(fund) {
+    $('costInputs').hidden = fund
+    $('fundInputs').hidden = $('fundHelp').hidden = !fund
+    $('costTab').setAttribute('aria-pressed',!fund)
+    $('fundTab').setAttribute('aria-pressed',fund)
+  }
+  $('costTab').onclick = () => tab(false)
+  $('fundTab').onclick = () => tab(true)
+  for (const field of fields) {
+    const [id,label,min,max] = field
+    const group = funding.includes(field) ? 'fundInputs' : 'costInputs'
+    const input = element(element($(group),'label',label),'input','')
+    Object.assign(input,{type:'number',id,min,max,step:id.endsWith('Life')||id==='LoanYears'?1:'any',required:true})
   }
   let report, index, request, delay
   const money = n => n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
@@ -23,12 +41,16 @@
     ['Generated','Generated kWh'],['Delivered','Used kWh'],['Tariff','USD/kWh'],
     ['Savings','Savings $'],['Maintenance','O&M $'],['BatteryCost','Battery $'],
     ['InverterCost','Inverter $'],['Net','Net $'],['Discounted','Discounted $'],
-    ['Balance','Balance $'],['PresentBalance','Present balance $']
+    ['Balance','Balance $'],['PresentBalance','Present balance $'],
+    ['Installation','System $'],['PurchaseTax','Purchase tax $'],['Grant','Grant $'],
+    ['LoanDraw','Loan drawn $'],['Principal','Principal $'],['Interest','Interest $'],
+    ['Payment','Debt service $'],['Debt','Debt remaining $'],['Surplus','Surplus kWh'],
+    ['Exported','Sold kWh'],['ExportPrice','Sale $/kWh'],['Revenue','Sales $'],['ExportTax','Sales tax $']
   ]
 
   function chart(rows) {
     const values = rows.flatMap(r => [r.Balance,r.PresentBalance])
-    const low = Math.min(...values), high = Math.max(0,...values)
+    const low = Math.min(0,...values), high = Math.max(0,...values) || (low===0 ? 1 : 0)
     const x = i => 82+19*i
     const y = v => 16+130*(high-v)/(high-low)
     let svg = '<svg viewBox="0 0 572 180" role="img" aria-label="Cumulative cash flow in USD by year" fill="#546b60" font-size="12">'
@@ -53,11 +75,20 @@
       btn.onclick = () => { index=i; show() }
     })
     const s = report.Systems[index]
-    $('financeSite').textContent = locationLabel(params())+' · '+s.Panels+' panels · '+s.Battery+' kWh battery · '+money(s.Cost)+' upfront'+(s.Cost>params().Budget?' · Over project budget':'')
+    $('financeSite').textContent = locationLabel(params())+' · '+s.Panels+' panels · '+s.Battery+' kWh battery · '+money(s.Cost)+' system cost'+(s.Cost>params().Budget?' · Over project budget':'')
+    const start = s.Years[0]
+    $('fundSummary').replaceChildren()
+    const detail = amount => amount.toLocaleString('en-US',{style:'currency',currency:'USD'})
+    for (const [label,value] of [
+      ['Owner upfront',money(s.Equity)],['Grant',money(start.Grant)],['Loan',money(start.LoanDraw)],
+      ['Monthly payment',detail(s.MonthlyPayment)],['Total interest',money(s.TotalInterest)],['Total taxes',money(s.TotalTax)],
+      ['Sold over 25 yr',fmt(s.TotalExported)+' kWh'],['Gross sales',money(s.TotalRevenue)],['After sales tax',money(s.TotalRevenue-(s.TotalTax-start.PurchaseTax))]
+    ]) element(element($('fundSummary'),'div',label),'b',value)
+    const payback = value => s.Equity ? years(value) : 'N/A'
     $('metrics').replaceChildren()
     for (const [label,value] of [
-      ['Payback',years(s.Payback)],['Discounted payback',years(s.DiscountedPayback)],
-      ['25-year ROI',s.ROI.toFixed(1)+'%'],['Net present value',money(s.NPV)],
+      ['Payback',payback(s.Payback)],['Discounted payback',payback(s.DiscountedPayback)],
+      ['25-year ROI',s.ROI==null?'N/A':s.ROI.toFixed(1)+'%'],['Net present value',money(s.NPV)],
       ['LCOE / kWh',price(s.LCOE)],['Cost / used kWh',price(s.DeliveredCost)]
     ]) element(element($('metrics'),'div',label),'b',value)
     chart(s.Years)
@@ -69,7 +100,7 @@
     const body = $('flows').createTBody()
     for (const row of s.Years) {
       const tr = body.insertRow()
-      for (const [key] of columns) tr.insertCell().textContent = row[key].toLocaleString('en-US',{maximumFractionDigits:key==='Tariff'?5:2})
+      for (const [key] of columns) tr.insertCell().textContent = row[key].toLocaleString('en-US',{maximumFractionDigits:key==='Tariff'||key==='ExportPrice'?5:2})
     }
   }
 
@@ -90,12 +121,13 @@
     $('projection').inert = true
     if (initialize) $('projection').hidden = true
     $('rates').inert = initialize
-    $('financeStatus').textContent = settings===false ? 'Check the highlighted values.' : 'Simulating 25 years…'
-    if (settings===false) return
-    if (settings && settings.BaseCost + settings.PanelCost < 1) {
-      $('financeStatus').textContent = 'Installation plus one panel must cost at least $1.'
-      return
-    }
+    let error = ''
+    if (settings===false) error = 'Check the highlighted values in both tabs.'
+    else if (settings && settings.BaseCost + settings.PanelCost < 1) error = 'Installation plus one panel must cost at least $1.'
+    else if (settings?.LoanPct>0 && !settings.LoanYears) error = 'Set a loan term of 1–25 years under Funding & grid.'
+    $('rateError').textContent = error
+    $('financeStatus').textContent = error ? '' : 'Simulating 25 years…'
+    if (error) return
     delay = setTimeout(async()=>{
       try {
         const res = await fetch('/api/v1/finance',{method:'POST',signal,headers:{'Content-Type':'application/json'},
@@ -120,6 +152,7 @@
   $('assumptions').oninput = () => calculate($('assumptions').checkValidity() && Object.fromEntries(fields.map(([id])=>[id,+$(id).value])))
   $('defaultRates').onclick = () => calculate(null,true)
   $('openFinance').onclick = () => {
+    tab(false)
     index = selected
     $('ledger').open = false
     $('financeSite').textContent = locationLabel(params())
