@@ -51,7 +51,7 @@
 <path stroke="#cadbc7" stroke-width="2" d="M84 0v85M168 0v85"/>
 </g><path fill="url(#fade)" d="M0 0h260v210H0z"/></svg>
 <div id="summary"></div></div>
-<div class="bar compare"><h2>Compare systems</h2><button id="openStudy">☀ &nbsp; 3D &amp; shade</button></div><p id="annualShade"></p><button hidden id="flatReset">Reset to flat layout</button><div id="cards"></div>
+<div class="bar compare"><h2>Compare systems</h2><button id="openFinance">25-year finance</button><button id="openStudy">☀ &nbsp; 3D &amp; shade</button></div><p id="annualShade"></p><button hidden id="flatReset">Reset to flat layout</button><div id="cards"></div>
 <article>
 <div class="bar"><h2>Energy balance</h2><select id="period" aria-label="Chart period"><option>Hourly</option><option>Monthly</option></select><input id="date" type="date" aria-label="Simulation date" value="2023-06-15" min="2023-01-01" max="2023-12-31" required></div>
 <div class="legend"><i></i>Solar <i></i>Demand <i></i>Unmet demand <span>kWh</span></div>
@@ -80,6 +80,32 @@
 <div id="projects"></div>
 </div></div>
 </section>
+<dialog id="financeDialog" aria-labelledby="financeTitle">
+<div class="bar"><h2 id="financeTitle">25-year financial outlook</h2><button id="closeFinance">Close</button></div>
+<p id="financeSite"></p>
+<div class="financeGrid">
+<form id="assumptions">
+<h2>Assumptions</h2>
+<p>Illustrative USD values. Prices here affect returns only. System sizing uses catalog prices.</p>
+<div id="rates"></div>
+<button type="button" id="defaultRates">Restore examples</button>
+</form>
+<div>
+<p role="status" id="financeStatus"></p>
+<div id="projection" hidden>
+<nav id="financeOptions" aria-label="Compare financial results"></nav>
+<div id="metrics"></div>
+<div class="bar"><h2>Cumulative cash flow</h2><button id="cashCSV">↓ Annual CSV</button></div>
+<p><b style="color:#157357">━ Nominal</b> &nbsp; <b style="color:#ad6016">┄ Discounted</b> · USD</p>
+<div id="cashChart"></div>
+<p id="wear"></p>
+<details id="ledger"><summary>Annual breakdown · years 0–25</summary><div tabindex="0"><table id="flows"></table></div></details>
+<p>Only electricity used on site earns savings. The weather and demand profile repeat annually. Payback marks the first break-even, even if a later replacement brings the balance below zero. ROI covers all 25 years. LCOE uses total generation.</p>
+</div>
+</div>
+</div>
+<div class="bar"><p>Apply to the planner, then save the project to keep these rates in your workspace.</p><button id="applyFinance" disabled>Apply assumptions</button></div>
+</dialog>
 <dialog id="study">
 <div class="bar"><h2>Solar station in 3D</h2><button id="closeStudy" aria-label="Close 3D view">×</button></div>
 <p id="studyTitle"></p>
@@ -169,4 +195,4 @@
 </dialog>
 <footer><b>Model assumptions</b> · Preliminary estimate with 20% system losses. Tilt uses an assumed direct and diffuse split. Off-grid, initially empty battery, 90% usable capacity, 95% efficiency each way. No power limits. Shading includes tilted rows and manually placed obstacles. Illustrative USD costs include $1,000 fixed, $300 per 550 W panel and $300 per kWh of storage. Each option maximizes annual demand served within its spending limit. Verify design and pricing locally.<br>
 Solar data © <a href="https://open-meteo.com/">Open-Meteo</a> (ERA5, 2023, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Map by Natural Earth. Saved projects live on the server. This browser holds the access key and the last draft. Clearing site data removes access.</footer>
-</main><script src="/vendor/leaflet/leaflet.js"></script><script src="/map.js"></script><script src="/app.js"></script><script src="/devices.js"></script><script src="/portfolio.js"></script><script src="/survey.js"></script><script src="/study.js"></script></html>
+</main><script src="/vendor/leaflet/leaflet.js"></script><script src="/map.js"></script><script src="/app.js"></script><script src="/devices.js"></script><script src="/portfolio.js"></script><script src="/survey.js"></script><script src="/study.js"></script><script src="/finance.js"></script></html>

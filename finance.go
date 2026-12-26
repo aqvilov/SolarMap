@@ -11,6 +11,7 @@ const horizon = 25
 
 // USD at year-one prices, annual rates in percentage points.
 type Assumptions struct {
+	BaseCost, PanelCost, StorageCost           float64
 	Tariff, TariffGrowth, Discount, CostGrowth float64
 	MaintenancePct, PanelFade, BatteryFade     float64
 	BatteryLife, InverterLife                  int
@@ -18,12 +19,15 @@ type Assumptions struct {
 }
 
 func defaultsFinance() Assumptions {
-	return Assumptions{Tariff: .25, TariffGrowth: 2, Discount: 7, CostGrowth: 2, MaintenancePct: 1,
+	return Assumptions{BaseCost: 1000, PanelCost: 300, StorageCost: 300,
+		Tariff: .25, TariffGrowth: 2, Discount: 7, CostGrowth: 2, MaintenancePct: 1,
 		PanelFade: .5, BatteryFade: 2, BatteryLife: 10, InverterLife: 15, BatteryPerKWh: 300, InverterCost: 800}
 }
 
 func (a Assumptions) valid() bool {
-	return a.Tariff >= 0 && a.Tariff <= 100 && a.TariffGrowth >= -20 && a.TariffGrowth <= 30 &&
+	return a.BaseCost >= 0 && a.BaseCost <= 100000 && a.PanelCost >= 0 && a.PanelCost <= 10000 &&
+		a.BaseCost+a.PanelCost >= 1 && a.StorageCost >= 0 && a.StorageCost <= 10000 &&
+		a.Tariff >= 0 && a.Tariff <= 100 && a.TariffGrowth >= -20 && a.TariffGrowth <= 30 &&
 		a.Discount >= 0 && a.Discount <= 50 && a.CostGrowth >= -20 && a.CostGrowth <= 30 &&
 		a.MaintenancePct >= 0 && a.MaintenancePct <= 100 &&
 		a.PanelFade >= 0 && a.PanelFade <= 100 && a.BatteryFade >= 0 && a.BatteryFade <= 100 &&
@@ -39,7 +43,8 @@ type CashFlow struct {
 }
 
 type Forecast struct {
-	System
+	Panels, Battery                                 int
+	Cost                                            float64
 	ROI, NPV                                        float64
 	Payback, DiscountedPayback, LCOE, DeliveredCost *float64
 	Years                                           [horizon + 1]CashFlow
@@ -55,8 +60,8 @@ func crossing(previous, flow float64, year int) *float64 {
 }
 
 func projectCash(ctx context.Context, p Input, s System, ghi []float64, a Assumptions) (Forecast, error) {
-	f := Forecast{System: s}
-	capital := float64(s.Cost)
+	capital := a.BaseCost + float64(s.Panels)*a.PanelCost + float64(s.Battery)*a.StorageCost
+	f := Forecast{Panels: s.Panels, Battery: s.Battery, Cost: capital}
 	f.Years[0] = CashFlow{Net: -capital, Discounted: -capital, Balance: -capital, PresentBalance: -capital}
 	costs, generated, delivered := capital, 0., 0.
 	for y := 1; y <= horizon; y++ {

@@ -16,7 +16,7 @@ func TestFinanceKnownFlows(t *testing.T) {
 		ghi[i] = 1000 / .44
 	}
 	p := Input{Load: 1, Devices: []Appliance{{"pump", 1, 1000, 12, 1}}}
-	a := Assumptions{Tariff: 1, Discount: 10, MaintenancePct: 1, BatteryLife: 25, InverterLife: 25}
+	a := Assumptions{BaseCost: 850, PanelCost: 150, Tariff: 1, Discount: 10, MaintenancePct: 1, BatteryLife: 25, InverterLife: 25}
 	f, err := projectCash(context.Background(), p, System{Panels: 1, Cost: 1000}, ghi, a)
 	if err != nil {
 		t.Fatal(err)
@@ -101,13 +101,18 @@ func TestFinanceAPI(t *testing.T) {
 		t.Fatal(report.Assumptions)
 	}
 	for i, f := range report.Systems {
-		if f.System != plans[i].System {
+		if f.Panels != plans[i].Panels || f.Battery != plans[i].Battery || f.Cost != float64(plans[i].Cost) {
 			t.Fatal(i)
 		}
 		closeTo(t, f.Years[1].Generated, plans[i].Generated)
 		closeTo(t, f.Years[1].Delivered, 365*p.Load-plans[i].Shortfall)
 	}
 	p.Finance = &report.Assumptions
+	p.Finance.PanelCost = 200
+	post("/api/v1/finance", 200, &report)
+	for i, f := range report.Systems {
+		closeTo(t, f.Years[0].Net, -float64(plans[i].Cost-100*f.Panels))
+	}
 	p.Finance.BatteryLife = 0
 	post("/api/v1/finance", 400, nil)
 	p.Finance.BatteryLife = 10

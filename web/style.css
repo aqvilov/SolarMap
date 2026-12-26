@@ -165,3 +165,39 @@ button:disabled{opacity:.6;cursor:wait}
 @media(max-width:650px){.angles{grid-template-columns:1fr;gap:0}.angles label{margin:6px 0}#study #scene{height:320px}#mountControls h2{width:100%}}
 
 #flatReset{padding:5px 0;border:none;color:#147453;background:none;font-size:13px;margin-bottom:8px}
+
+#openFinance{margin-left:auto;background:#145841;color:white}
+#financeDialog{width:min(1080px,96%);font-variant-numeric:tabular-nums}
+#financeDialog button{font-size:13px}
+#financeDialog .bar button{margin-left:auto}
+#financeDialog p{margin:8px 0}
+.financeGrid{display:grid;grid-template-columns:310px minmax(0,1fr);gap:24px;margin:18px 0}
+#assumptions{background:#f4f6f2;border-radius:14px;padding:17px}
+#rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px;margin:14px 0}
+#rates label{display:block;margin:0;font-size:12px}
+#rates input{margin-top:5px;font-weight:normal;padding:9px}
+#rates input:invalid{border-color:#ad4022}
+#financeOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#financeOptions button{text-align:left;border:1px solid #dfe5df;overflow-wrap:anywhere}
+#financeOptions b,#metrics b{display:block;margin-top:5px}
+#metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 10px;background:#113d34;color:#c9e6d9;padding:18px;border-radius:14px;margin:14px 0;font-size:13px}
+#metrics b{color:white;font-size:20px;overflow-wrap:anywhere}
+#applyFinance{background:#145841;color:white}
+#ledger{margin:14px 0;font-size:13px}
+#ledger summary{cursor:pointer;color:#145841;font-weight:bold}
+#ledger div{max-height:300px;overflow:auto;margin-top:10px}
+#flows{white-space:nowrap;border-spacing:0;text-align:right}
+#flows td,#flows th{border-bottom:1px solid #dfe5df;padding:9px}
+#flows th,#flows td:first-child{position:sticky;background:#edf5ee;top:0;z-index:1}
+#flows td:first-child{left:0;top:auto;z-index:0}
+#flows th:first-child{left:0;z-index:2}
+@media(max-width:800px){
+ #financeDialog{padding:14px}
+ .financeGrid{display:flex;flex-direction:column-reverse;gap:12px}
+ #metrics{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+ #financeOptions button{padding:8px 4px;font-size:12px}
+ #financeDialog .bar{flex-wrap:wrap}
+}
+#projection[inert]{opacity:.25}
+#openStudy{margin-left:0}
+@media(max-width:600px){.compare h2{width:100%}#openFinance{margin-left:0;font-size:13px;padding:8px}}

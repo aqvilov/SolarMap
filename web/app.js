@@ -4,7 +4,7 @@ const cities=[[-25.75,28.19],[-33.925,18.42],[-29.86,31.02],[-26.2,28.04],[-28.4
 const names=['Economy','Balanced','Resilient']
 const usd=x=>'$'+x.toLocaleString('en-US')
 const fmt=x=>Math.round(x).toLocaleString('en-US')
-let mount={}, blocks=[], footprint=null, point=null, selected=1, results, generation=0, devices=[]
+let finance=null, mount={}, blocks=[], footprint=null, point=null, selected=1, results, generation=0, devices=[]
 const key='solarmap-v1'
 try{
  const state=JSON.parse(localStorage.getItem(key))
@@ -13,13 +13,14 @@ try{
  selected=state.selected
  devices=state.devices||[]
  point=state.point||null
+ finance=state.finance||null
  mount=state.mount||{}
  blocks=state.blocks||[]
  footprint=state.footprint||null
  }
 }catch{}
 function save(){
- const data={selected,devices,point,footprint,blocks,mount}
+ const data={selected,devices,point,footprint,blocks,mount,finance}
  for(const id of ids)data[id]=$(id)[id==='storm'?'checked':'value']
  try{localStorage.setItem(key,JSON.stringify(data))}catch{}
 }
@@ -113,7 +114,7 @@ $('reset').onclick=()=>{localStorage.removeItem(key);location.reload()}
 update()
 
 function params(){
- return {Mount:mount,Blocks:blocks,Footprint:footprint,Devices:devices,Location:point,City:point?0:$('city').selectedIndex,Profile:$('profile').value,Load:+$('load').value,
+ return {Finance:finance,Mount:mount,Blocks:blocks,Footprint:footprint,Devices:devices,Location:point,City:point?0:$('city').selectedIndex,Profile:$('profile').value,Load:+$('load').value,
  Budget:+$('budget').value,Storm:$('storm').checked,
  Day:1+($('date').valueAsNumber-Date.UTC(2023,0,1))/86400000}
 }

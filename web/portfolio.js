@@ -39,6 +39,7 @@ function edit(index) {
   if (project) {
     const p = project.Params
     devices = p.Devices || []
+    finance = p.Finance || null
     mount = p.Mount || {}
     blocks = p.Blocks || []
     point = p.Location || null
@@ -66,6 +67,7 @@ $('newPlan').onclick = () => {
   })
   selected = 1
   devices = []
+  finance = null
   mount = {}
   blocks = []
   point = null
